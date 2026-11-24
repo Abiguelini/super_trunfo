@@ -79,6 +79,26 @@ docker compose down
 
 ---
 
+## Definição de pronto (por fase)
+
+Uma fase só é considerada concluída quando atender a todos os critérios abaixo:
+- Compila sem erros;
+- Todos os testes passam;
+- Roda corretamente via `docker compose up`;
+- `README.md` atualizado com o que foi feito e como testar.
+
+---
+
+## O que foi feito na Fase 0
+
+- Criada a estrutura inicial do monorepo (`/backend`, `/frontend`, `/docs`);
+- Configurados `.env.example` e `.gitignore` (garantindo que nenhuma senha/chave fique no código ou no Git);
+- Configurado `docker-compose.yml` com PostgreSQL 16 (`healthcheck`) ativo por padrão e `api`/`front` prontos sob `profiles`;
+- Documentadas as regras fechadas da partida e o contrato inicial da API em `docs/architecture.md`;
+- Inicializado o repositório Git com commits no padrão Conventional Commits.
+
+---
+
 ## Roadmap das fases
 
 - [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
