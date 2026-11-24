@@ -1,0 +1,7 @@
+# Configuração usada nos testes de integração com Testcontainers (PostgreSQL 16 real)
+spring:
+  jpa:
+    properties:
+      hibernate:
+        # Habilita estatísticas do Hibernate para provar nos testes a contagem exata de queries SQL
+        generate_statistics: true
