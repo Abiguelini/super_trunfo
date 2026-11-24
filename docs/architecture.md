@@ -63,8 +63,114 @@ Este documento registra as decisões de arquitetura e as regras fechadas na **Fa
 
 ---
 
-## 4. Próximo passo (Fase 1)
-Na **Fase 1**, serão adicionados a este documento (e convertidos em migrations Flyway):
-- O tema escolhido entre as 3 opções propostas;
-- A tabela verificada das 32 cartas com fontes oficiais;
-- O diagrama ER final em Mermaid.
+## 4. Modelo de Dados (aprovado na Fase 1)
+
+O modelo relacional foi dividido em duas migrations de estrutura (`V1` catálogo e `V2` partidas) e uma migration de seed (`V3` baralho **Animais Ameaçados do Brasil**, 32 cartas e 160 valores documentados em [docs/fontes.md](fontes.md)).
+
+### Decisões de modelagem
+- **Precisão numérica (`NUMERIC(16, 4)`):** evita erros de arredondamento de ponto flutuante e comporta desde animais leves (`0,0080 kg` da lagartixa-da-areia) até grandes cetáceos (`125000,0000 kg` da baleia-azul).
+- **Regra do Super Trunfo configurável (`super_trump_defeated_by_group`):** definida em `decks` (padrão `'A'`) e copiada como *snapshot* em `games` ao iniciar a partida.
+- **Um único Super Trunfo por baralho:** garantido no PostgreSQL por índice único parcial (`WHERE is_super_trump = TRUE`).
+- **Pilhas de cartas (`game_card_piles`):** cada carta da partida pertence a uma pilha (`PLAYER`, `CPU` ou `TIE_PILE`) ordenada por `position` crescente, preservando integridade referencial 100% relacional.
+- **Rastreabilidade das fontes (`VARCHAR(500)`):** `card_attribute_values.source` armazena a URL completa de cada valor, a faixa original quando usado ponto médio (`PM`) e o tipo de registro de longevidade (vida livre ou cativeiro).
+
+### Diagrama ER (Mermaid)
+
+```mermaid
+erDiagram
+    DECKS ||--o{ ATTRIBUTES : "defines"
+    DECKS ||--o{ CARDS : "contains"
+    DECKS ||--o{ GAMES : "used_in"
+    CARDS ||--o{ CARD_ATTRIBUTE_VALUES : "has"
+    ATTRIBUTES ||--o{ CARD_ATTRIBUTE_VALUES : "measured_by"
+    PLAYERS ||--o{ GAMES : "plays"
+    GAMES ||--o{ GAME_CARD_PILES : "tracks_hands"
+    CARDS ||--o{ GAME_CARD_PILES : "placed_in"
+    GAMES ||--o{ GAME_ROUNDS : "records"
+    CARDS ||--o{ GAME_ROUNDS : "player_card"
+    CARDS ||--o{ GAME_ROUNDS : "cpu_card"
+    ATTRIBUTES ||--o{ GAME_ROUNDS : "chosen_attribute"
+
+    DECKS {
+        bigint id PK
+        varchar code UK
+        varchar name
+        text description
+        char super_trump_defeated_by_group
+        timestamptz created_at
+    }
+
+    ATTRIBUTES {
+        bigint id PK
+        bigint deck_id FK
+        varchar code
+        varchar name
+        varchar unit
+        boolean higher_wins
+        smallint display_order
+    }
+
+    CARDS {
+        bigint id PK
+        bigint deck_id FK
+        varchar code
+        char card_group
+        varchar name
+        varchar scientific_name
+        varchar category
+        varchar image_url
+        boolean is_super_trump
+        text fun_fact
+        varchar fun_fact_source
+    }
+
+    CARD_ATTRIBUTE_VALUES {
+        bigint id PK
+        bigint card_id FK
+        bigint attribute_id FK
+        numeric numeric_value
+        varchar source
+    }
+
+    PLAYERS {
+        bigint id PK
+        varchar nickname
+        timestamptz created_at
+    }
+
+    GAMES {
+        bigint id PK
+        bigint deck_id FK
+        bigint player_id FK
+        varchar status
+        varchar current_turn
+        varchar winner
+        char super_trump_defeated_by_group
+        timestamptz created_at
+        timestamptz finished_at
+    }
+
+    GAME_CARD_PILES {
+        bigint id PK
+        bigint game_id FK
+        bigint card_id FK
+        varchar pile
+        int position
+    }
+
+    GAME_ROUNDS {
+        bigint id PK
+        bigint game_id FK
+        int round_number
+        varchar turn_owner
+        bigint player_card_id FK
+        bigint cpu_card_id FK
+        bigint chosen_attribute_id FK
+        numeric player_value
+        numeric cpu_value
+        varchar result
+        boolean decided_by_super_trump
+        int tie_pile_size_after
+        timestamptz created_at
+    }
+```

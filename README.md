@@ -48,7 +48,26 @@ supetrunfo/
 
 ---
 
-## Como rodar localmente (Fase 0)
+## Baralho MVP — Animais Ameaçados do Brasil
+
+Todas as 32 cartas representam espécies oficialmente ameaçadas no Brasil segundo a **Portaria MMA nº 148/2022 (ICMBio)**, distribuídas em 4 grupos:
+- **Grupo A — Mamíferos Terrestres (`A1`–`A8`)** *(vencem o Super Trunfo `D1`)*
+- **Grupo B — Fauna Aquática e Marinha (`B1`–`B8`)**
+- **Grupo C — Répteis e Peixes (`C1`–`C8`)**
+- **Grupo D — Aves (`D1`–`D8`)**, com `D1` (**Ararinha-azul**) como **Super Trunfo**
+
+### Os 5 atributos do baralho
+1. **Peso médio (`average_weight_kg`, `kg`)** — Maior vence (`higher_wins = true`)
+2. **Comprimento médio (`average_length_cm`, `cm`)** — Maior vence (`higher_wins = true`)
+3. **Longevidade documentada (`lifespan_years`, `anos`)** — Maior vence (`higher_wins = true`). Registra a **média em vida livre** ou o **máximo documentado em cativeiro / vida livre**, sempre explicitado no campo `source` de cada valor.
+4. **Filhotes por ninhada/postura (`offspring_per_litter`, `filhotes/ovos`)** — **Menor vence** (`higher_wins = false`): espécies com menos filhotes por ciclo têm recuperação populacional mais lenta.
+5. **Nível de ameaça (`threat_level`, escala `1–4` da Portaria MMA nº 148/2022)** — Maior vence (`higher_wins = true`): `1=VU`, `2=EN`, `3=CR`, `4=EW`.
+
+A tabela completa com todas as 32 cartas, faixas originais e URLs de referência está em `docs/fontes.md`.
+
+---
+
+## Como rodar e validar localmente (até a Fase 1)
 
 1. Crie o arquivo `.env` a partir do modelo:
 
@@ -56,26 +75,36 @@ supetrunfo/
 Copy-Item .env.example .env
 ```
 
-2. (Opcional) Edite o `.env` para ajustar a senha local do PostgreSQL.
-3. Suba o banco de dados PostgreSQL com Docker Compose:
+2. Suba o banco de dados PostgreSQL 16 com Docker Compose:
 
 ```powershell
-docker compose up -d
-```
-
-4. Verifique se o contêiner está saudável (`healthy`):
-
-```powershell
+docker compose up -d --wait
 docker compose ps
 ```
 
-5. Para encerrar o ambiente local:
+3. Aplique e valide as migrations da **Fase 1** (`V1`, `V2` e `V3`) no PostgreSQL 16:
 
 ```powershell
-docker compose down
+Get-Content backend/src/main/resources/db/migration/V1__create_deck_and_card_tables.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
+Get-Content backend/src/main/resources/db/migration/V2__create_game_and_player_tables.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
+Get-Content backend/src/main/resources/db/migration/V3__seed_brazil_endangered_fauna.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
 ```
 
-> **Nota:** na Fase 0, apenas o `postgres` sobe por padrão. Os serviços `api` e `front` serão ativados via `--profile` assim que os respectivos projetos forem criados nas Fases 2 e 5.
+4. Conferência rápida dos dados carregados:
+
+```powershell
+docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -c "SELECT (SELECT COUNT(*) FROM cards) AS cards, (SELECT COUNT(*) FROM attributes) AS attributes, (SELECT COUNT(*) FROM card_attribute_values) AS values;"
+```
+
+5. Para encerrar o ambiente local (ou resetar o banco antes da Fase 2 com Flyway):
+
+```powershell
+# Apenas parar
+docker compose down
+
+# Parar e limpar volume do banco (útil antes do Flyway rodar do zero na Fase 2)
+docker compose down -v
+```
 
 ---
 
@@ -89,20 +118,27 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 
 ---
 
-## O que foi feito na Fase 0
+## O que foi feito até agora
 
+### Fase 0 — Planejamento
 - Criada a estrutura inicial do monorepo (`/backend`, `/frontend`, `/docs`);
-- Configurados `.env.example` e `.gitignore` (garantindo que nenhuma senha/chave fique no código ou no Git);
+- Configurados `.env.example` e `.gitignore` (sem senhas/chaves no código ou no Git);
 - Configurado `docker-compose.yml` com PostgreSQL 16 (`healthcheck`) ativo por padrão e `api`/`front` prontos sob `profiles`;
 - Documentadas as regras fechadas da partida e o contrato inicial da API em `docs/architecture.md`;
 - Inicializado o repositório Git com commits no padrão Conventional Commits.
+
+### Fase 1 — Dados
+- Definido o baralho **Animais Ameaçados do Brasil** (32 cartas, 5 atributos, 100% aderente à Portaria MMA nº 148/2022);
+- Documentadas todas as fontes com URLs completas, faixas originais (`PM`) e notas sobre fontes secundárias em `docs/fontes.md`;
+- Adicionado o diagrama ER final em Mermaid (com `NUMERIC(16,4)`) em `docs/architecture.md`;
+- Criadas e validadas no PostgreSQL 16 as migrations Flyway `V1`, `V2` e `V3` em `backend/src/main/resources/db/migration/`.
 
 ---
 
 ## Roadmap das fases
 
 - [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
-- [ ] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway e seed.
+- [x] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway (`V1`–`V3`) e validação no PostgreSQL 16.
 - [ ] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI e testes.
 - [ ] **Fase 3 — Motor do jogo:** embaralhamento, distribuição, resolução de rodadas, empate, Super Trunfo e fim de jogo com testes unitários.
 - [ ] **Fase 4 — API de partida:** endpoints de `games` e `rounds`, estratégia do computador e erros em RFC 7807 (`ProblemDetail`).
