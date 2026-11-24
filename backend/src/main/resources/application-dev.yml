@@ -1,0 +1,11 @@
+# Perfil de desenvolvimento local (SPRING_PROFILES_ACTIVE=dev)
+spring:
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.ecosupertrunfo: DEBUG
+    org.flywaydb: INFO

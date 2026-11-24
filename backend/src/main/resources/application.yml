@@ -1,0 +1,42 @@
+# ==============================================================================
+# Configuração base da API - Eco Super Trunfo
+# Nenhuma credencial fica fixa neste arquivo: tudo vem de variáveis de ambiente.
+# ==============================================================================
+
+spring:
+  application:
+    name: eco-supertrunfo-api
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+  jpa:
+    # Desativa Open Session in View para evitar consultas ocultas durante a serialização JSON
+    open-in-view: false
+    hibernate:
+      # Apenas valida se as entidades JPA batem com o schema criado pelo Flyway
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  mvc:
+    # Habilita respostas de erro padronizadas no formato RFC 7807 (ProblemDetail)
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${API_PORT:8080}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+app:
+  cors:
+    # Origens permitidas para o front-end (separadas por vírgula se houver mais de uma)
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
