@@ -67,7 +67,7 @@ A tabela completa com todas as 32 cartas, faixas originais e URLs de referência
 
 ---
 
-## Como rodar e validar localmente (até a Fase 1)
+## Como rodar e validar localmente (até a Fase 2)
 
 1. Crie o arquivo `.env` a partir do modelo:
 
@@ -75,35 +75,37 @@ A tabela completa com todas as 32 cartas, faixas originais e URLs de referência
 Copy-Item .env.example .env
 ```
 
-2. Suba o banco de dados PostgreSQL 16 com Docker Compose:
+2. Suba o PostgreSQL 16 + API Spring Boot 3 via Docker Compose (o Flyway aplica automaticamente `V1`, `V2` e `V3` ao subir a API):
 
 ```powershell
-docker compose up -d --wait
+# Se você aplicou V1-V3 manualmente via psql na Fase 1, limpe o volume antes:
+docker compose down -v
+
+# Sobe postgres + api (compila e empacota dentro do Docker)
+docker compose --profile api up -d --build
 docker compose ps
 ```
 
-3. Aplique e valide as migrations da **Fase 1** (`V1`, `V2` e `V3`) no PostgreSQL 16:
+3. Teste os endpoints de leitura da **Fase 2** e o **Swagger UI**:
+   - Swagger UI: `http://localhost:8080/swagger-ui.html`
+   - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+   - Listar baralhos: `GET http://localhost:8080/api/decks`
+   - Detalhes do baralho + 5 atributos: `GET http://localhost:8080/api/decks/1`
+   - Listar as 32 cartas ordenadas (com 5 atributos cada): `GET http://localhost:8080/api/decks/1/cards`
+   - Consultar 1 carta: `GET http://localhost:8080/api/cards/1`
+   - Conferir erro RFC 7807 (`ProblemDetail` 404): `GET http://localhost:8080/api/cards/99999`
+
+4. Rodar todos os testes (unitários + integração com **PostgreSQL 16 real via Testcontainers**, exige apenas Java 21 + Docker Desktop aberto):
 
 ```powershell
-Get-Content backend/src/main/resources/db/migration/V1__create_deck_and_card_tables.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
-Get-Content backend/src/main/resources/db/migration/V2__create_game_and_player_tables.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
-Get-Content backend/src/main/resources/db/migration/V3__seed_brazil_endangered_fauna.sql -Raw | docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -v ON_ERROR_STOP=1
+cd backend
+.\mvnw.cmd test
 ```
 
-4. Conferência rápida dos dados carregados:
+5. Para encerrar o ambiente local:
 
 ```powershell
-docker compose exec -T postgres psql -U supertrunfo_user -d supertrunfo -c "SELECT (SELECT COUNT(*) FROM cards) AS cards, (SELECT COUNT(*) FROM attributes) AS attributes, (SELECT COUNT(*) FROM card_attribute_values) AS values;"
-```
-
-5. Para encerrar o ambiente local (ou resetar o banco antes da Fase 2 com Flyway):
-
-```powershell
-# Apenas parar
-docker compose down
-
-# Parar e limpar volume do banco (útil antes do Flyway rodar do zero na Fase 2)
-docker compose down -v
+docker compose --profile api down
 ```
 
 ---
@@ -133,13 +135,20 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - Adicionado o diagrama ER final em Mermaid (com `NUMERIC(16,4)`) em `docs/architecture.md`;
 - Criadas e validadas no PostgreSQL 16 as migrations Flyway `V1`, `V2` e `V3` em `backend/src/main/resources/db/migration/`.
 
+### Fase 2 — Back-end base (somente leitura)
+- Inicializado o projeto Java 21 + Spring Boot 3.4.5 + Maven Wrapper (`mvnw` / `mvnw.cmd`) e `backend/Dockerfile`;
+- Mapeadas as entidades JPA do catálogo (`Deck`, `Attribute`, `Card`, `CardAttributeValue`) com `ddl-auto=validate`, `open-in-view=false` e `@JdbcTypeCode(SqlTypes.CHAR)` para compatibilidade com `CHAR(1)` do PostgreSQL;
+- Implementados os endpoints de leitura (`GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/cards/{id}`) usando Java `record` DTOs, `JOIN FETCH` em consulta única e ordenação por código da carta + `display_order`;
+- Padronizados os erros 404/400 em RFC 7807 (`ProblemDetail`), habilitados CORS configurável por variável de ambiente e Swagger UI (`/swagger-ui.html`);
+- Criados testes unitários (JUnit 5 + Mockito) e testes de integração com **PostgreSQL 16 real (Testcontainers)** validando migrations `V1`–`V3`, contagem exata de 1 query SQL no `JOIN FETCH`, `C7 = 0.0080` e respostas `ProblemDetail`.
+
 ---
 
 ## Roadmap das fases
 
 - [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
 - [x] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway (`V1`–`V3`) e validação no PostgreSQL 16.
-- [ ] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI e testes.
+- [x] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI, ProblemDetail e testes com Testcontainers.
 - [ ] **Fase 3 — Motor do jogo:** embaralhamento, distribuição, resolução de rodadas, empate, Super Trunfo e fim de jogo com testes unitários.
 - [ ] **Fase 4 — API de partida:** endpoints de `games` e `rounds`, estratégia do computador e erros em RFC 7807 (`ProblemDetail`).
 - [ ] **Fase 5 — Front-end:** 5 telas responsivas (*mobile-first*) com identidade ecológica consumindo a API.
