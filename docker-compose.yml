@@ -1,0 +1,64 @@
+# ==============================================================================
+# Docker Compose - Infraestrutura local do Eco Super Trunfo
+#
+# Decisão didática:
+# - Na Fase 0, apenas o serviço "postgres" sobe com "docker compose up -d".
+# - Os serviços "api" e "front" usam "profiles" para não quebrarem antes da
+#   criação dos projetos nas Fases 2 e 5.
+# - Senhas nunca ficam fixas neste arquivo: o operador ":?" obriga que elas
+#   sejam definidas no arquivo ".env" (criado a partir de ".env.example").
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: supertrunfo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Ativado na Fase 2 com: docker compose --profile api up -d --build
+  api:
+    profiles: ["app", "api"]
+    build:
+      context: ./backend
+    container_name: supertrunfo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  # Ativado na Fase 5 com: docker compose --profile app up -d --build
+  front:
+    profiles: ["app", "front"]
+    build:
+      context: ./frontend
+    container_name: supertrunfo-front
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+
+volumes:
+  postgres_data:

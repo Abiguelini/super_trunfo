@@ -1,0 +1,28 @@
+# Variáveis de ambiente locais (nunca versionar senhas/chaves)
+.env
+.env.local
+.env.*.local
+
+# Java / Maven (Back-end)
+backend/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Node / Vite (Front-end)
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+npm-debug.log*
+
+# IDEs e editores
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Sistema operacional e logs
+.DS_Store
+Thumbs.db
+*.log
