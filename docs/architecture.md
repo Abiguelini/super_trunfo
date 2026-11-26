@@ -50,16 +50,26 @@ Este documento registra as decisões de arquitetura e as regras fechadas na **Fa
 
 ---
 
-## 3. Contrato inicial da API REST
+## 3. Contrato da API REST
 
 | Método | Endpoint | Responsabilidade |
 |---|---|---|
 | `GET` | `/api/decks` | Lista os baralhos disponíveis |
-| `GET` | `/api/decks/{id}/cards` | Lista todas as cartas de um baralho (usado na Galeria) |
-| `POST` | `/api/games` | Cria nova partida, embaralha e distribui as 32 cartas |
-| `GET` | `/api/games/{id}` | Retorna estado atual da partida (placar, carta do topo do jogador, turno) |
-| `POST` | `/api/games/{id}/rounds` | Resolve a rodada atual (`attributeId` na vez do jogador; vazio na vez do CPU) |
-| `GET` | `/api/games/{id}/history` | Lista o histórico de rodadas da partida e estatísticas |
+| `GET` | `/api/decks/{id}` | Detalhes do baralho + 5 atributos ordenados |
+| `GET` | `/api/decks/{id}/cards` | Lista todas as cartas de um baralho ordenadas por código e atributos |
+| `GET` | `/api/cards/{id}` | Retorna 1 carta com seus 5 atributos e fontes |
+| `POST` | `/api/games` | Cria nova partida (`maxRounds` entre `10` e `200`, padrão `50`; `playerNickname` vazio assume `"Anônimo"`) |
+| `GET` | `/api/games/{id}` | Retorna estado atual sem expor a mão do computador (somente `cpuCardCount` e `playerTopCard`) |
+| `POST` | `/api/games/{id}/rounds` | Resolve a rodada atual (`attributeId` na vez do jogador; omitido na vez do CPU). Em empate (`DRAW`), `winnerFunFact` e `winnerFunFactSource` são `null`. |
+| `GET` | `/api/games/{id}/history` | Lista o histórico ordenado de rodadas e estatísticas da partida |
+
+### Erros padronizados (RFC 7807 — `application/problem+json`)
+- **`404 Not Found`:** baralho, carta ou partida inexistente.
+- **`400 Bad Request`:** `attributeId` fora do baralho, `attributeId` ausente na vez do jogador ou falha de validação (`maxRounds` fora de `10..200`, apelido > 60 chars).
+- **`409 Conflict`:** turno errado, partida já `FINISHED` ou jogada duplicada/concorrente (`@Version` otimista em `games.version` e `expectedRoundNumber` opcional).
+
+### Evolução de schema (Migration `V4`)
+A migration `V4__add_game_control_columns.sql` adicionou em `games` (sem alterar `V1`–`V3`): `max_rounds` (`10..200`), `round_count`, `finish_reason` (`CARDS_DEPLETED`, `TIE_ON_LAST_CARD`, `MAX_ROUNDS_REACHED`) e `version` (`@Version`).
 
 ---
 

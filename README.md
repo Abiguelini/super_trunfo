@@ -86,14 +86,38 @@ docker compose --profile api up -d --build
 docker compose ps
 ```
 
-3. Teste os endpoints de leitura da **Fase 2** e o **Swagger UI**:
+3. Teste os endpoints da API e o **Swagger UI**:
    - Swagger UI: `http://localhost:8080/swagger-ui.html`
    - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
-   - Listar baralhos: `GET http://localhost:8080/api/decks`
-   - Detalhes do baralho + 5 atributos: `GET http://localhost:8080/api/decks/1`
-   - Listar as 32 cartas ordenadas (com 5 atributos cada): `GET http://localhost:8080/api/decks/1/cards`
-   - Consultar 1 carta: `GET http://localhost:8080/api/cards/1`
-   - Conferir erro RFC 7807 (`ProblemDetail` 404): `GET http://localhost:8080/api/cards/99999`
+   - Catálogo (leitura): `GET /api/decks`, `GET /api/decks/1`, `GET /api/decks/1/cards`, `GET /api/cards/1`
+   - Partidas (Fase 4): `POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`
+
+### Exemplos de chamada no PowerShell (`Invoke-RestMethod`)
+
+```powershell
+# 1. Criar nova partida (playerNickname e maxRounds são opcionais; padrão: "Anônimo" e 50 rodadas)
+$game = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games" `
+  -ContentType "application/json" `
+  -Body '{"deckId": 1, "playerNickname": "Alvaro", "maxRounds": 50}'
+$game | ConvertTo-Json -Depth 6
+
+# 2. Consultar estado atual (não expõe a carta do computador, apenas cpuCardCount)
+Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/games/$($game.gameId)" | ConvertTo-Json -Depth 6
+
+# 3. Jogar rodada na vez do JOGADOR (envia attributeId + expectedRoundNumber opcional contra duplo clique)
+$round = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gameId)/rounds" `
+  -ContentType "application/json" `
+  -Body '{"attributeId": 1, "expectedRoundNumber": 1}'
+$round | ConvertTo-Json -Depth 6
+
+# 4. Jogar rodada na vez do COMPUTADOR (omitir attributeId)
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gameId)/rounds" `
+  -ContentType "application/json" `
+  -Body '{}' | ConvertTo-Json -Depth 6
+
+# 5. Consultar histórico completo e estatísticas da partida
+Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/games/$($game.gameId)/history" | ConvertTo-Json -Depth 6
+```
 
 4. Rodar todos os testes (unitários + integração com **PostgreSQL 16 real via Testcontainers**, exige apenas Java 21 + Docker Desktop aberto):
 
@@ -107,6 +131,13 @@ cd backend
 ```powershell
 docker compose --profile api down
 ```
+
+---
+
+## Limitações conhecidas do MVP
+
+- **Sem autenticação/login:** jogadores são criados de forma anônima (com apelido opcional, padrão `"Anônimo"`).
+- **IDs sequenciais:** partidas utilizam `BIGSERIAL` (1, 2, 3...), portanto qualquer pessoa que conheça o `id` consegue consultar ou jogar naquela partida. Autenticação e controle de acesso ficam planejados para a Fase 7.
 
 ---
 
@@ -152,7 +183,15 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
   - Limite configurável `maxRounds` (padrão `50`), encerrando por maior quantidade de cartas na mão (ou `winner = null` se igual);
   - Validações de turno, partida encerrada e pertencimento do `attributeId` ao baralho;
 - Implementadas as estratégias do computador (`RelativeBestCpuSelector` por ranking no baralho e `RandomCpuSelector` com seed);
-- Cobertura com testes unitários puros (`GameEngineTest` + `CpuAttributeSelectorTest` + `TestDeckBuilder`), incluindo teste de invariantes simulando **250 partidas completas**.
+- Cobertura com testes unitários puros (`GameEngineTest` + `CpuAttributeSelectorTest` + `TestDeckBuilder`), incluindo teste de invariantes simulando **250 partidas com limite padrão e 250 com limite alto (fim natural)**.
+
+### Fase 4 — API de partida
+- Criada a migration `V4__add_game_control_columns.sql` (sem alterar `V1`–`V3`) adicionando `max_rounds` (`10..200`), `round_count`, `finish_reason` (`CARDS_DEPLETED`, `TIE_ON_LAST_CARD`, `MAX_ROUNDS_REACHED`) e `version` (`@Version`) na tabela `games`;
+- Mapeadas as entidades JPA `Player`, `Game`, `GameCardPile` e `GameRound` + respectivos repositórios;
+- Implementados `GameService` (`@Transactional` por rodada, reconstruindo e persistindo `game_card_piles` na ordem exata de `position`) e `GameController` (`POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`);
+- Garantido que `GET /api/games/{id}` nunca expõe a mão do computador e que em empates (`DRAW`) `winnerFunFact` e `winnerFunFactSource` retornam `null`;
+- Proteção contra duplo clique/concorrência (`@Version` + `expectedRoundNumber` opcional) retornando `409 Conflict` em `ProblemDetail`, além de `400` (validação/atributo inválido) e `404` (recurso inexistente);
+- Cobertura com testes de integração Testcontainers (`GameApiIntegrationTest`), incluindo partida completa via API, 2 requisições paralelas em threads (`[200, 409]`) e preflight CORS `OPTIONS`.
 
 ---
 
@@ -161,8 +200,8 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
 - [x] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway (`V1`–`V3`) e validação no PostgreSQL 16.
 - [x] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI, ProblemDetail e testes com Testcontainers.
-- [x] **Fase 3 — Motor do jogo:** embaralhamento determinístico, resolução de rodada, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e testes unitários fortes (incluindo 250 partidas de invariantes).
-- [ ] **Fase 4 — API de partida:** endpoints de `games` e `rounds`, estratégia do computador e erros em RFC 7807 (`ProblemDetail`).
+- [x] **Fase 3 — Motor do jogo:** embaralhamento determinístico, resolução de rodada, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e testes unitários fortes.
+- [x] **Fase 4 — API de partida:** migration `V4`, endpoints de `games`/`rounds`/`history`, concorrência `@Version` (409), validação `ProblemDetail`, CORS preflight e testes Testcontainers.
 - [ ] **Fase 5 — Front-end:** 5 telas responsivas (*mobile-first*) com identidade ecológica consumindo a API.
 - [ ] **Fase 6 — Polimento:** animações, tratamento de erros, acessibilidade, prints no README e roteiro de demonstração.
 - [ ] **Fase 7 — Extras (se houver tempo):** login, ranking, multiplayer 1x1, quiz bônus e deploy.
