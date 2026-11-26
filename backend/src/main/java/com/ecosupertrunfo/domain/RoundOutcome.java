@@ -21,6 +21,7 @@ public record RoundOutcome(
         int cpuCardsRemaining,
         TurnOwner nextTurn,
         GameStatus gameStatusAfter,
-        TurnOwner gameWinnerAfter
+        TurnOwner gameWinnerAfter,
+        FinishReason finishReasonAfter
 ) {
 }

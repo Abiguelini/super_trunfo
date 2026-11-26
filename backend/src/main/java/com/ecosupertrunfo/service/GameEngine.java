@@ -3,6 +3,7 @@ package com.ecosupertrunfo.service;
 import com.ecosupertrunfo.domain.Attribute;
 import com.ecosupertrunfo.domain.Card;
 import com.ecosupertrunfo.domain.CardAttributeValue;
+import com.ecosupertrunfo.domain.FinishReason;
 import com.ecosupertrunfo.domain.GameState;
 import com.ecosupertrunfo.domain.GameStatus;
 import com.ecosupertrunfo.domain.RoundOutcome;
@@ -125,7 +126,7 @@ public class GameEngine {
         int roundNumber = state.incrementRoundCount();
         Card winnerCard = applyRoundResult(state, comparison.result(), playerCard, cpuCard);
 
-        evaluateEndOfGame(state);
+        evaluateEndOfGame(state, comparison.result());
 
         return new RoundOutcome(
                 roundNumber,
@@ -143,7 +144,8 @@ public class GameEngine {
                 state.getCpuCardCount(),
                 state.getCurrentTurn(),
                 state.getStatus(),
-                state.getWinner()
+                state.getWinner(),
+                state.getFinishReason()
         );
     }
 
@@ -258,21 +260,22 @@ public class GameEngine {
         return cpuCard;
     }
 
-    private void evaluateEndOfGame(GameState state) {
+    private void evaluateEndOfGame(GameState state, RoundResult lastRoundResult) {
         boolean playerEmpty = state.getPlayerCardCount() == 0;
         boolean cpuEmpty = state.getCpuCardCount() == 0;
 
-        // Fim por falta de cartas (inclui quem empata com a última carta e fica sem carta para desempatar)
-        if (playerEmpty && cpuEmpty) {
-            state.finish(null);
-            return;
-        }
-        if (playerEmpty) {
-            state.finish(TurnOwner.CPU);
-            return;
-        }
-        if (cpuEmpty) {
-            state.finish(TurnOwner.PLAYER);
+        // Fim por falta de cartas (diferencia perda normal vs empate na última carta)
+        if (playerEmpty || cpuEmpty) {
+            FinishReason reason = (lastRoundResult == RoundResult.DRAW)
+                    ? FinishReason.TIE_ON_LAST_CARD
+                    : FinishReason.CARDS_DEPLETED;
+            if (playerEmpty && cpuEmpty) {
+                state.finish(null, reason);
+            } else if (playerEmpty) {
+                state.finish(TurnOwner.CPU, reason);
+            } else {
+                state.finish(TurnOwner.PLAYER, reason);
+            }
             return;
         }
 
@@ -281,11 +284,11 @@ public class GameEngine {
             int playerCount = state.getPlayerCardCount();
             int cpuCount = state.getCpuCardCount();
             if (playerCount > cpuCount) {
-                state.finish(TurnOwner.PLAYER);
+                state.finish(TurnOwner.PLAYER, FinishReason.MAX_ROUNDS_REACHED);
             } else if (cpuCount > playerCount) {
-                state.finish(TurnOwner.CPU);
+                state.finish(TurnOwner.CPU, FinishReason.MAX_ROUNDS_REACHED);
             } else {
-                state.finish(null);
+                state.finish(null, FinishReason.MAX_ROUNDS_REACHED);
             }
         }
     }

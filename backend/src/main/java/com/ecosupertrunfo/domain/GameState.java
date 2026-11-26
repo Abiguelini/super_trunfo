@@ -28,6 +28,7 @@ public class GameState {
     private TurnOwner currentTurn;
     private GameStatus status;
     private TurnOwner winner;
+    private FinishReason finishReason;
     private int roundCount;
 
     public GameState(List<Card> playerCards,
@@ -39,6 +40,21 @@ public class GameState {
                      TurnOwner currentTurn,
                      GameStatus status,
                      TurnOwner winner,
+                     int roundCount) {
+        this(playerCards, cpuCards, tiePile, validAttributeIds, superTrumpDefeatedByGroup,
+                maxRounds, currentTurn, status, winner, null, roundCount);
+    }
+
+    public GameState(List<Card> playerCards,
+                     List<Card> cpuCards,
+                     List<Card> tiePile,
+                     Set<Long> validAttributeIds,
+                     String superTrumpDefeatedByGroup,
+                     int maxRounds,
+                     TurnOwner currentTurn,
+                     GameStatus status,
+                     TurnOwner winner,
+                     FinishReason finishReason,
                      int roundCount) {
         if (maxRounds < 1) {
             throw new IllegalArgumentException("maxRounds deve ser maior ou igual a 1.");
@@ -52,6 +68,7 @@ public class GameState {
         this.currentTurn = currentTurn;
         this.status = status;
         this.winner = winner;
+        this.finishReason = finishReason;
         this.roundCount = roundCount;
     }
 
@@ -150,9 +167,14 @@ public class GameState {
         return winner;
     }
 
-    public void finish(TurnOwner winner) {
+    public FinishReason getFinishReason() {
+        return finishReason;
+    }
+
+    public void finish(TurnOwner winner, FinishReason finishReason) {
         this.status = GameStatus.FINISHED;
         this.winner = winner;
+        this.finishReason = finishReason;
     }
 
     public int getRoundCount() {
