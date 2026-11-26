@@ -346,10 +346,24 @@ class GameEngineTest {
     void shouldPreserveCardCountAndNoDuplicatesAcross250FullSimulatedMatches() {
         List<Card> deck = builder.build32CardDeck();
 
-        for (long seed = 1L; seed <= 250L; seed++) {
+        // 1) 250 partidas com limite padrão (50 rodadas): valida invariantes sob limite padrão
+        int naturalWithDefaultLimit = simulateMatchesAndVerifyInvariants(deck, 250, GameEngine.DEFAULT_MAX_ROUNDS);
+        assertThat(naturalWithDefaultLimit).isGreaterThan(0);
+
+        // 2) 250 partidas com limite alto (500 rodadas): garante cobertura forte de fim natural (0 cartas)
+        int naturalWithHighLimit = simulateMatchesAndVerifyInvariants(deck, 250, 500);
+        assertThat(naturalWithHighLimit)
+                .as("Com limite alto (500 rodadas), a grande maioria das 250 partidas deve terminar naturalmente por falta de cartas")
+                .isGreaterThanOrEqualTo(200);
+    }
+
+    private int simulateMatchesAndVerifyInvariants(List<Card> deck, int matches, int maxRounds) {
+        int naturalEndings = 0;
+
+        for (long seed = 1L; seed <= matches; seed++) {
             Random matchRandom = new Random(seed);
             CpuAttributeSelector randomSelector = new RandomCpuSelector(new Random(seed * 31L));
-            GameState state = engine.startGame(deck, "A", GameEngine.DEFAULT_MAX_ROUNDS, matchRandom);
+            GameState state = engine.startGame(deck, "A", maxRounds, matchRandom);
 
             while (state.getStatus() == GameStatus.IN_PROGRESS) {
                 TurnOwner turn = state.getCurrentTurn();
@@ -373,11 +387,17 @@ class GameEngineTest {
                         .as("Seed %d rodada %d não pode conter duplicatas", seed, state.getRoundCount())
                         .hasSize(32);
 
-                assertThat(state.getRoundCount()).isLessThanOrEqualTo(GameEngine.DEFAULT_MAX_ROUNDS);
+                assertThat(state.getRoundCount()).isLessThanOrEqualTo(maxRounds);
             }
 
             // Invariante 3: toda partida termina como FINISHED
             assertThat(state.getStatus()).isEqualTo(GameStatus.FINISHED);
+
+            if (state.getPlayerCardCount() == 0 || state.getCpuCardCount() == 0) {
+                naturalEndings++;
+            }
         }
+
+        return naturalEndings;
     }
 }
