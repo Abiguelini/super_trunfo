@@ -142,6 +142,18 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - Padronizados os erros 404/400 em RFC 7807 (`ProblemDetail`), habilitados CORS configurável por variável de ambiente e Swagger UI (`/swagger-ui.html`);
 - Criados testes unitários (JUnit 5 + Mockito) e testes de integração com **PostgreSQL 16 real (Testcontainers)** validando migrations `V1`–`V3`, contagem exata de 1 query SQL no `JOIN FETCH`, `C7 = 0.0080` e respostas `ProblemDetail`.
 
+### Fase 3 — Motor do jogo (lógica pura)
+- Criados os enums e objetos de estado em memória (`TurnOwner`, `RoundResult`, `GameStatus`, `GameState` com `Deque<Card>` FIFO e `RoundOutcome`);
+- Implementado o `GameEngine` puro (testável sem banco) com:
+  - Embaralhamento determinístico com `Random` injetado e distribuição igualitária (`16` e `16`);
+  - Regra configurável do Super Trunfo (`D1` perde para o grupo configurado no baralho — padrão `A` — e vence os demais);
+  - Comparação com `BigDecimal.compareTo` respeitando `higherWins` (`offspring_per_litter` com menor vence);
+  - Empate simples/consecutivo com ordem exata de retorno ao vencedor (`tiePile` → carta própria → carta do adversário) e derrota ao empatar sem cartas restantes;
+  - Limite configurável `maxRounds` (padrão `50`), encerrando por maior quantidade de cartas na mão (ou `winner = null` se igual);
+  - Validações de turno, partida encerrada e pertencimento do `attributeId` ao baralho;
+- Implementadas as estratégias do computador (`RelativeBestCpuSelector` por ranking no baralho e `RandomCpuSelector` com seed);
+- Cobertura com testes unitários puros (`GameEngineTest` + `CpuAttributeSelectorTest` + `TestDeckBuilder`), incluindo teste de invariantes simulando **250 partidas completas**.
+
 ---
 
 ## Roadmap das fases
@@ -149,7 +161,7 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
 - [x] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway (`V1`–`V3`) e validação no PostgreSQL 16.
 - [x] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI, ProblemDetail e testes com Testcontainers.
-- [ ] **Fase 3 — Motor do jogo:** embaralhamento, distribuição, resolução de rodadas, empate, Super Trunfo e fim de jogo com testes unitários.
+- [x] **Fase 3 — Motor do jogo:** embaralhamento determinístico, resolução de rodada, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e testes unitários fortes (incluindo 250 partidas de invariantes).
 - [ ] **Fase 4 — API de partida:** endpoints de `games` e `rounds`, estratégia do computador e erros em RFC 7807 (`ProblemDetail`).
 - [ ] **Fase 5 — Front-end:** 5 telas responsivas (*mobile-first*) com identidade ecológica consumindo a API.
 - [ ] **Fase 6 — Polimento:** animações, tratamento de erros, acessibilidade, prints no README e roteiro de demonstração.
