@@ -69,7 +69,7 @@ export function RoundResultPanel({ round, onContinue }: RoundResultPanelProps) {
       <section
         aria-live="polite"
         aria-label={`Resultado da rodada ${round.roundNumber}`}
-        className={`rounded-2xl border-2 p-4 shadow-sm sm:p-5 ${resultBannerStyles}`}
+        className={`animate-fade-in rounded-2xl border-2 p-4 shadow-sm sm:p-5 ${resultBannerStyles}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

@@ -1,4 +1,4 @@
-import type { FinishReason, RoundResult, TurnOwner } from '../api/types';
+import type { CpuDifficulty, FinishReason, RoundResult, TurnOwner } from '../api/types';
 
 export interface GroupVisualTheme {
   code: string;
@@ -128,4 +128,8 @@ export function describeRoundResult(result: RoundResult): string {
     case 'DRAW':
       return 'Empate na rodada!';
   }
+}
+
+export function describeDifficulty(difficulty: CpuDifficulty): string {
+  return difficulty === 'EASY' ? 'Fácil' : 'Normal';
 }

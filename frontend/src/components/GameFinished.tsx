@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { GameHistoryResponse, GameStateResponse } from '../api/types';
 import { formatAttributeValue } from '../utils/formatAttributeValue';
-import { describeFinishReason } from '../utils/groupTheme';
+import { describeDifficulty, describeFinishReason } from '../utils/groupTheme';
 import { ErrorBanner } from './ErrorBanner';
 
 interface GameFinishedProps {
@@ -46,10 +46,11 @@ export function GameFinished({
     <div className="space-y-6">
       <section
         aria-label="Resumo final da partida"
-        className={`rounded-2xl border-2 p-6 shadow-sm ${bannerStyles}`}
+        className={`animate-fade-in rounded-2xl border-2 p-4 shadow-sm sm:p-6 ${bannerStyles}`}
       >
         <p className="text-xs font-bold tracking-wider uppercase opacity-80">
-          Partida #{gameState.gameId} • {gameState.deckName}
+          Partida #{gameState.gameId} • CPU {describeDifficulty(gameState.difficulty)} •{' '}
+          {gameState.deckName}
         </p>
         <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{headline}</h1>
         <p className="mt-2 text-sm font-medium sm:text-base">{reasonText}</p>

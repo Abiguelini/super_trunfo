@@ -7,6 +7,8 @@ export type GameStatus = 'IN_PROGRESS' | 'FINISHED' | 'ABANDONED';
 
 export type TurnOwner = 'PLAYER' | 'CPU';
 
+export type CpuDifficulty = 'EASY' | 'NORMAL';
+
 export type RoundResult = 'PLAYER_WIN' | 'CPU_WIN' | 'DRAW';
 
 /**
@@ -78,6 +80,7 @@ export interface CreateGameRequest {
   deckId: number;
   playerNickname?: string;
   maxRounds?: number;
+  difficulty?: CpuDifficulty;
 }
 
 export interface PlayRoundRequest {
@@ -90,6 +93,7 @@ export interface GameStateResponse {
   deckId: number;
   deckName: string;
   playerNickname: string;
+  difficulty: CpuDifficulty;
   status: GameStatus;
   currentTurn: TurnOwner;
   winner: TurnOwner | null;
@@ -142,6 +146,7 @@ export interface GameHistoryResponse {
   deckId: number;
   deckName: string;
   playerNickname: string;
+  difficulty: CpuDifficulty;
   status: GameStatus;
   winner: TurnOwner | null;
   finishReason: FinishReason | null;

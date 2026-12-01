@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
-import type { DeckSummaryResponse } from '../api/types';
+import type { CpuDifficulty, DeckSummaryResponse } from '../api/types';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { getLastGameId, saveLastGameId } from '../utils/storage';
 
@@ -12,6 +12,7 @@ export function HomePage() {
   const [selectedDeckId, setSelectedDeckId] = useState<number>(1);
   const [playerNickname, setPlayerNickname] = useState('');
   const [maxRoundsInput, setMaxRoundsInput] = useState('50');
+  const [difficulty, setDifficulty] = useState<CpuDifficulty>('NORMAL');
   const [decksLoading, setDecksLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +72,7 @@ export function HomePage() {
       const trimmedNickname = playerNickname.trim();
       const created = await apiClient.createGame({
         deckId: selectedDeckId,
+        difficulty,
         ...(trimmedNickname ? { playerNickname: trimmedNickname } : {}),
         ...(parsedMaxRounds !== undefined ? { maxRounds: parsedMaxRounds } : {}),
       });
@@ -195,6 +197,61 @@ export function HomePage() {
                 Padrão: 50 rodadas. Ao atingir o limite, vence quem tiver mais cartas na mão.
               </p>
             </div>
+
+            <fieldset className="space-y-2" disabled={isCreating}>
+              <legend className="block text-sm font-semibold text-stone-800">
+                Dificuldade do computador
+              </legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
+                    difficulty === 'NORMAL'
+                      ? 'border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700/30'
+                      : 'border-stone-200 bg-stone-50 hover:bg-stone-100'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="difficulty"
+                    value="NORMAL"
+                    checked={difficulty === 'NORMAL'}
+                    onChange={() => setDifficulty('NORMAL')}
+                    className="mt-0.5 accent-emerald-800"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-stone-900">
+                      Normal (padrão)
+                    </span>
+                    <span className="block text-xs text-stone-600">
+                      Escolhe o atributo relativamente mais forte da carta.
+                    </span>
+                  </span>
+                </label>
+
+                <label
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
+                    difficulty === 'EASY'
+                      ? 'border-emerald-700 bg-emerald-50 ring-1 ring-emerald-700/30'
+                      : 'border-stone-200 bg-stone-50 hover:bg-stone-100'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="difficulty"
+                    value="EASY"
+                    checked={difficulty === 'EASY'}
+                    onChange={() => setDifficulty('EASY')}
+                    className="mt-0.5 accent-emerald-800"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-stone-900">Fácil</span>
+                    <span className="block text-xs text-stone-600">
+                      Escolhe um atributo aleatório na vez do computador.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button

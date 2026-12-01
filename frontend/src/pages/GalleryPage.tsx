@@ -1,15 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import type { CardResponse } from '../api/types';
 import { CardView } from '../components/CardView';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { GroupIcon } from '../components/GroupIcon';
 import { SourceLinks } from '../components/SourceLinks';
+import { getImageCredit } from '../data/imageCredits';
 import { GROUP_THEMES, getGroupTheme } from '../utils/groupTheme';
 
 const DEFAULT_DECK_ID = 1;
 const GROUP_FILTERS = ['ALL', 'A', 'B', 'C', 'D'] as const;
 type GroupFilter = (typeof GROUP_FILTERS)[number];
+
+function GalleryCardThumbnail({ card }: { card: CardResponse }) {
+  const theme = getGroupTheme(card.group);
+  const [failed, setFailed] = useState(!card.imageUrl);
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <div className="relative h-32 w-full overflow-hidden border-b border-stone-200">
+      {!loaded && (
+        <div
+          className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br px-3 text-center ${theme.fallbackBg} ${theme.fallbackText}`}
+        >
+          <GroupIcon group={card.group} className="h-6 w-6 opacity-80" />
+          <span className="mt-1 text-[11px] font-medium italic">{card.scientificName}</span>
+        </div>
+      )}
+      {card.imageUrl && !failed && (
+        <img
+          src={card.imageUrl}
+          alt={`Miniatura de ${card.name}`}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            setFailed(true);
+            setLoaded(false);
+          }}
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-200 motion-reduce:transition-none ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+    </div>
+  );
+}
 
 export function GalleryPage() {
   const [cards, setCards] = useState<CardResponse[]>([]);
@@ -17,6 +53,9 @@ export function GalleryPage() {
   const [selectedCard, setSelectedCard] = useState<CardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -50,13 +89,16 @@ export function GalleryPage() {
     };
   }, []);
 
-  // Permite fechar o modal de detalhes com a tecla Escape
+  // Acessibilidade do modal: foco inicial no botão Fechar, fechamento por Escape e retorno de foco
   useEffect(() => {
     if (!selectedCard) return;
+
+    closeButtonRef.current?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setSelectedCard(null);
+        lastTriggerRef.current?.focus();
       }
     }
 
@@ -64,10 +106,17 @@ export function GalleryPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedCard]);
 
+  function closeModal() {
+    setSelectedCard(null);
+    lastTriggerRef.current?.focus();
+  }
+
   const filteredCards =
     selectedGroup === 'ALL'
       ? cards
       : cards.filter((card) => card.group.toUpperCase() === selectedGroup);
+
+  const selectedImageCredit = selectedCard ? getImageCredit(selectedCard.code) : undefined;
 
   return (
     <div className="space-y-6">
@@ -78,7 +127,7 @@ export function GalleryPage() {
         <p className="text-sm text-stone-600">
           Explore as {cards.length || 32} espécies do baralho{' '}
           <strong>Animais Ameaçados do Brasil</strong>, filtre por grupo e clique em uma carta
-          para ver seus dados completos e fontes oficiais.
+          para ver atributos, fontes científicas e créditos da imagem.
         </p>
       </header>
 
@@ -101,7 +150,7 @@ export function GalleryPage() {
               type="button"
               aria-pressed={isActive}
               onClick={() => setSelectedGroup(group)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 sm:text-sm ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 sm:px-3.5 sm:py-2 sm:text-sm ${
                 isActive
                   ? 'bg-emerald-900 text-white shadow-sm'
                   : 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100'
@@ -117,6 +166,7 @@ export function GalleryPage() {
       {loading && (
         <div
           role="status"
+          aria-live="polite"
           className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-stone-600"
         >
           Carregando as 32 cartas do baralho...
@@ -133,12 +183,15 @@ export function GalleryPage() {
               <li key={card.id}>
                 <button
                   type="button"
-                  onClick={() => setSelectedCard(card)}
-                  className={`flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border-2 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 ${
+                  onClick={(e) => {
+                    lastTriggerRef.current = e.currentTarget;
+                    setSelectedCard(card);
+                  }}
+                  className={`flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border-2 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                     card.superTrump ? 'border-amber-500' : 'border-stone-200'
                   }`}
                 >
-                  <div className={`${theme.headerBg} px-4 py-3 text-white`}>
+                  <div className={`${theme.headerBg} px-4 py-2.5 text-white`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                         <GroupIcon group={card.group} className="h-4 w-4" />
@@ -150,16 +203,18 @@ export function GalleryPage() {
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-1.5 text-base font-bold">{card.name}</h2>
+                    <h2 className="mt-1 text-base font-bold">{card.name}</h2>
                     <p className="text-xs italic text-white/85">{card.scientificName}</p>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-4">
+                  <GalleryCardThumbnail card={card} />
+
+                  <div className="flex flex-1 flex-col justify-between p-3.5">
                     <p className="line-clamp-3 text-xs leading-relaxed text-stone-700">
                       {card.funFact}
                     </p>
                     <span className="mt-3 text-xs font-bold text-emerald-800">
-                      Ver atributos e fontes →
+                      Ver atributos, fontes e créditos →
                     </span>
                   </div>
                 </button>
@@ -175,14 +230,14 @@ export function GalleryPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="gallery-card-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
-              setSelectedCard(null);
+              closeModal();
             }
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-stone-50 p-4 shadow-2xl sm:p-6">
+          <div className="animate-fade-in max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-stone-50 p-4 shadow-2xl sm:p-6">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2
                 id="gallery-card-dialog-title"
@@ -191,8 +246,9 @@ export function GalleryPage() {
                 Detalhes da carta {selectedCard.code}
               </h2>
               <button
+                ref={closeButtonRef}
                 type="button"
-                onClick={() => setSelectedCard(null)}
+                onClick={closeModal}
                 className="cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
               >
                 Fechar
@@ -200,6 +256,62 @@ export function GalleryPage() {
             </div>
 
             <CardView card={selectedCard} showAttributeSources />
+
+            {/* Crédito da imagem (autor, licença e origem) */}
+            {selectedImageCredit && (
+              <div className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 text-xs text-stone-700">
+                <p className="font-extrabold tracking-wider text-stone-600 uppercase">
+                  Crédito da imagem
+                </p>
+                {selectedImageCredit.hasPhoto ? (
+                  <p className="mt-1.5 leading-relaxed">
+                    Autor: <strong className="text-stone-900">{selectedImageCredit.author}</strong>{' '}
+                    • Licença:{' '}
+                    {selectedImageCredit.licenseUrl ? (
+                      <a
+                        href={selectedImageCredit.licenseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-emerald-900 underline decoration-emerald-700/60 underline-offset-2"
+                      >
+                        {selectedImageCredit.license}
+                      </a>
+                    ) : (
+                      <strong className="text-stone-900">{selectedImageCredit.license}</strong>
+                    )}
+                    {selectedImageCredit.sourceUrl && (
+                      <>
+                        {' '}
+                        •{' '}
+                        <a
+                          href={selectedImageCredit.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-emerald-900 underline decoration-emerald-700/60 underline-offset-2"
+                        >
+                          Wikimedia Commons
+                          <span className="sr-only"> (abre em nova aba)</span>
+                        </a>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 leading-relaxed">
+                    {selectedImageCredit.note ??
+                      'Fallback visual por grupo (sem foto externa verificada).'}
+                  </p>
+                )}
+                <p className="mt-2">
+                  <Link
+                    to="/credits"
+                    onClick={() => setSelectedCard(null)}
+                    className="font-semibold text-emerald-900 underline decoration-emerald-700/60 underline-offset-2"
+                  >
+                    Ver todos os créditos e licenças
+                  </Link>
+                </p>
+              </div>
+            )}
 
             <div className="mt-4 rounded-2xl border border-emerald-200 bg-white p-4">
               <p className="text-xs font-extrabold tracking-wider text-emerald-800 uppercase">

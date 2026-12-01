@@ -166,6 +166,7 @@ export function GamePage() {
         deckId: gameState.deckId,
         playerNickname: gameState.playerNickname,
         maxRounds: gameState.maxRounds,
+        difficulty: gameState.difficulty,
       });
       saveLastGameId(created.gameId);
       navigate(`/games/${created.gameId}`);
@@ -184,9 +185,18 @@ export function GamePage() {
     return (
       <div
         role="status"
-        className="rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm font-medium text-stone-600 shadow-sm"
+        aria-live="polite"
+        className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
       >
-        Carregando partida...
+        <div className="h-5 w-44 rounded bg-stone-200 motion-safe:animate-pulse" />
+        <div className="grid grid-cols-3 gap-3">
+          <div className="h-16 rounded-xl bg-stone-100 motion-safe:animate-pulse" />
+          <div className="h-16 rounded-xl bg-stone-100 motion-safe:animate-pulse" />
+          <div className="h-16 rounded-xl bg-stone-100 motion-safe:animate-pulse" />
+        </div>
+        <p className="text-center text-sm font-medium text-stone-600">
+          Carregando partida...
+        </p>
       </div>
     );
   }

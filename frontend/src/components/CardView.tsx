@@ -86,8 +86,8 @@ export function CardView({
         <p className="text-xs italic text-white/85">{card.scientificName}</p>
       </div>
 
-      {/* Área da ilustração com fallback visual por grupo (pronta para imagens da Fase 6) */}
-      <div className="relative h-36 w-full overflow-hidden border-b border-stone-200">
+      {/* Área da foto com fallback visual por grupo */}
+      <div className="relative h-44 w-full overflow-hidden border-b border-stone-200 sm:h-48">
         {!imageLoaded && (
           <div
             data-testid={`card-image-fallback-${card.code}`}
@@ -106,13 +106,14 @@ export function CardView({
         {card.imageUrl && !imageFailed && (
           <img
             src={card.imageUrl}
-            alt={`Ilustração de ${card.name} (${card.scientificName})`}
+            alt={`Fotografia de ${card.name} (${card.scientificName})`}
+            loading="lazy"
             onLoad={() => setImageLoaded(true)}
             onError={() => {
               setImageFailed(true);
               setImageLoaded(false);
             }}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-200 motion-reduce:transition-none ${
               imageLoaded ? 'opacity-100' : 'opacity-0'
             }`}
           />
