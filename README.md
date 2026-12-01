@@ -71,22 +71,28 @@ Fontes científicas em [`docs/fontes.md`](docs/fontes.md) e créditos/licenças 
 
 ---
 
-## Como rodar e testar
+## Como rodar do zero (3 comandos)
 
-### 1. Configurar variáveis de ambiente
+> **Aviso de segurança:** as credenciais de exemplo em `.env.example` (como `POSTGRES_PASSWORD=troque_esta_senha_local`) são **apenas para uso local e desenvolvimento**. Nunca reutilize senhas padrão em ambientes compartilhados ou de produção.
+
+Pré-requisitos: **Git** e **Docker Desktop** em execução.
 
 ```powershell
+# 1. Clonar o repositório e entrar na pasta
+git clone https://github.com/Abiguelini/super_trunfo.git && cd super_trunfo
+
+# 2. Criar o arquivo .env local a partir do modelo
 Copy-Item .env.example .env
+
+# 3. Subir PostgreSQL 16 + API (:8080) + Front-end Vite (:5173)
+docker compose --profile app up -d --build
 ```
 
-*(Confira em `.env` que `APP_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8081` para liberar tanto o modo dev quanto o Nginx de produção.)*
+*(No Windows PowerShell 5.1, caso prefira executar o comando 1 em duas linhas: `git clone https://github.com/Abiguelini/super_trunfo.git` seguido de `cd super_trunfo`.)*
 
-### 2. Rodar com Docker Compose
+### Outros perfis Docker Compose
 
 ```powershell
-# Pilha completa em modo desenvolvimento (PostgreSQL + API :8080 + Front Vite :5173)
-docker compose --profile app up -d --build
-
 # Pilha completa em modo produção (PostgreSQL + API :8080 + Front build/Nginx :8081)
 docker compose --profile prod up -d --build
 
@@ -208,23 +214,14 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 
 ## Prints das telas (`docs/screenshots/`)
 
-> Capturas a adicionar em `docs/screenshots/` com os nomes abaixo:
+> **Pendente de captura manual:** os arquivos de imagem abaixo ainda não foram adicionados ao repositório. Assim que forem salvos em `docs/screenshots/`, substitua os marcadores pelos links Markdown de imagem.
 
-- `docs/screenshots/01-inicio.png` — Tela inicial (apelido, limite de rodadas, seletor Fácil/Normal e "Continuar última partida")
-- `docs/screenshots/02-mesa-jogo.png` — Mesa de jogo (carta do jogador com foto real, selo "menor vence", placar e carta oculta do CPU)
-- `docs/screenshots/03-resultado-rodada.png` — Resultado da rodada (carta do CPU revelada, valores comparados e bloco "Você sabia?" com link da fonte)
-- `docs/screenshots/04-fim-partida.png` — Fim de partida (vencedor, motivo traduzido, estatísticas e histórico de rodadas)
-- `docs/screenshots/05-galeria-detalhe.png` — Galeria das 32 cartas com filtro por grupo e modal de detalhes + crédito da imagem
-- `docs/screenshots/06-creditos.png` — Página `/credits` com autoria, licenças livres e links do Wikimedia Commons
-
-<!-- Quando adicionar os arquivos em docs/screenshots/, basta descomentar:
-![Tela inicial](docs/screenshots/01-inicio.png)
-![Mesa de jogo](docs/screenshots/02-mesa-jogo.png)
-![Resultado da rodada](docs/screenshots/03-resultado-rodada.png)
-![Fim de partida](docs/screenshots/04-fim-partida.png)
-![Galeria de cartas](docs/screenshots/05-galeria-detalhe.png)
-![Créditos e licenças](docs/screenshots/06-creditos.png)
--->
+- `[PRINT PENDENTE]` `docs/screenshots/01-inicio.png` — **Início** (apelido opcional, limite de rodadas, seletor Fácil/Normal e "Continuar última partida")
+- `[PRINT PENDENTE]` `docs/screenshots/02-mesa-jogo.png` — **Mesa de jogo** (carta do jogador com foto inteira em 4:3, selo "menor vence", placar e carta oculta do CPU)
+- `[PRINT PENDENTE]` `docs/screenshots/03-resultado-rodada.png` — **Resultado da rodada** (carta do CPU revelada, valores comparados e bloco "Você sabia?" com link da fonte)
+- `[PRINT PENDENTE]` `docs/screenshots/04-fim-partida.png` — **Fim de partida** (vencedor, motivo traduzido, estatísticas e histórico de rodadas)
+- `[PRINT PENDENTE]` `docs/screenshots/05-galeria-detalhe.png` — **Galeria** (32 cartas com filtro por grupo e modal de detalhes + crédito da imagem)
+- `[PRINT PENDENTE]` `docs/screenshots/06-creditos.png` — **Créditos** (`/credits` com autoria, licenças livres, indicação de redimensionamento e links do Wikimedia Commons)
 
 ---
 
