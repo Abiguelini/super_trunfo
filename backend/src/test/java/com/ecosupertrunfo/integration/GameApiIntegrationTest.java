@@ -1,9 +1,18 @@
 package com.ecosupertrunfo.integration;
 
+import com.ecosupertrunfo.domain.Card;
+import com.ecosupertrunfo.domain.CardPileType;
+import com.ecosupertrunfo.domain.CpuDifficulty;
 import com.ecosupertrunfo.domain.Deck;
+import com.ecosupertrunfo.domain.FinishReason;
 import com.ecosupertrunfo.domain.Game;
+import com.ecosupertrunfo.domain.GameCardPile;
+import com.ecosupertrunfo.domain.Player;
+import com.ecosupertrunfo.repository.CardRepository;
 import com.ecosupertrunfo.repository.DeckRepository;
+import com.ecosupertrunfo.repository.GameCardPileRepository;
 import com.ecosupertrunfo.repository.GameRepository;
+import com.ecosupertrunfo.repository.PlayerRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -17,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +51,16 @@ class GameApiIntegrationTest extends AbstractPostgresIntegrationTest {
     private DeckRepository deckRepository;
 
     @Autowired
+    private CardRepository cardRepository;
+
+    @Autowired
+    private PlayerRepository playerRepository;
+
+    @Autowired
     private GameRepository gameRepository;
+
+    @Autowired
+    private GameCardPileRepository gameCardPileRepository;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -291,23 +310,218 @@ class GameApiIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test
+    void shouldSupportEasyAndNormalDifficultyAndRejectInvalidDifficultyWith400() throws Exception {
+        Long deckId = getSeedDeckId();
+
+        // Padrão quando difficulty não é informado: NORMAL
+        ResponseEntity<String> defaultResp = postJson("/api/games", Map.of("deckId", deckId));
+        assertThat(defaultResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode defaultGame = objectMapper.readTree(defaultResp.getBody());
+        assertThat(defaultGame.get("difficulty").asText()).isEqualTo("NORMAL");
+        assertThat(gameRepository.findById(defaultGame.get("gameId").asLong()).orElseThrow().getDifficulty())
+                .isEqualTo(CpuDifficulty.NORMAL);
+
+        // Criação explícita em modo EASY + persistência verificada no banco e no /history
+        ResponseEntity<String> easyResp = postJson("/api/games", Map.of(
+                "deckId", deckId,
+                "playerNickname", "Explorador",
+                "difficulty", "EASY",
+                "maxRounds", 12
+        ));
+        assertThat(easyResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        JsonNode easyGame = objectMapper.readTree(easyResp.getBody());
+        long easyGameId = easyGame.get("gameId").asLong();
+        assertThat(easyGame.get("difficulty").asText()).isEqualTo("EASY");
+        assertThat(gameRepository.findById(easyGameId).orElseThrow().getDifficulty())
+                .isEqualTo(CpuDifficulty.EASY);
+
+        // Joga até chegar na vez do CPU e confirma que o modo EASY (RandomCpuSelector) resolve a rodada normalmente
+        JsonNode state = easyGame;
+        int roundNum = 0;
+        boolean playedCpuTurn = false;
+        while ("IN_PROGRESS".equals(state.get("status").asText()) && roundNum < 12) {
+            roundNum++;
+            if ("PLAYER".equals(state.get("currentTurn").asText())) {
+                long attrId = state.get("playerTopCard").get("attributes").get(0).get("attributeId").asLong();
+                state = objectMapper.readTree(postJson("/api/games/" + easyGameId + "/rounds", Map.of(
+                        "attributeId", attrId,
+                        "expectedRoundNumber", roundNum
+                )).getBody()).get("gameState");
+            } else {
+                ResponseEntity<String> cpuResp = postJson("/api/games/" + easyGameId + "/rounds", Map.of(
+                        "expectedRoundNumber", roundNum
+                ));
+                assertThat(cpuResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+                state = objectMapper.readTree(cpuResp.getBody()).get("gameState");
+                playedCpuTurn = true;
+                break;
+            }
+        }
+        assertThat(playedCpuTurn || "FINISHED".equals(state.get("status").asText())).isTrue();
+
+        JsonNode history = objectMapper.readTree(
+                restTemplate.getForEntity("/api/games/" + easyGameId + "/history", String.class).getBody());
+        assertThat(history.get("difficulty").asText()).isEqualTo("EASY");
+
+        // Valor inválido para difficulty -> 400 ProblemDetail
+        ResponseEntity<String> invalidResp = postJson("/api/games", Map.of(
+                "deckId", deckId,
+                "difficulty", "HARD"
+        ));
+        assertThat(invalidResp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(invalidResp.getHeaders().getContentType().isCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)).isTrue();
+    }
+
+    @Test
+    void shouldForceAndPersistAllThreeFinishReasonsInPostgres() throws Exception {
+        Deck deck = deckRepository.findAllByOrderByIdAsc().stream().findFirst().orElseThrow();
+        List<Card> deckCards = cardRepository.findAllByDeckIdWithAttributesOrderByCode(deck.getId());
+
+        // --- 1) CARDS_DEPLETED: jogador (B8 Baleia-azul, 125.000 kg) vence a única carta do CPU (C7, 0.008 kg) ---
+        Card heaviestCard = deckCards.stream().filter(c -> "B8".equals(c.getCode())).findFirst().orElseThrow();
+        Card lightestCard = deckCards.stream().filter(c -> "C7".equals(c.getCode())).findFirst().orElseThrow();
+        Long weightAttrId = heaviestCard.getAttributeValues().stream()
+                .filter(av -> "average_weight_kg".equals(av.getAttribute().getCode()))
+                .findFirst().orElseThrow().getAttribute().getId();
+
+        List<Card> player31 = new ArrayList<>();
+        player31.add(heaviestCard);
+        for (Card c : deckCards) {
+            if (!c.getId().equals(heaviestCard.getId()) && !c.getId().equals(lightestCard.getId())) {
+                player31.add(c);
+            }
+        }
+        Game depletedGame = persistDeterministicGame(deck, "TesteDepleted", 50, player31, List.of(lightestCard));
+
+        ResponseEntity<String> depletedResp = postJson("/api/games/" + depletedGame.getId() + "/rounds", Map.of(
+                "attributeId", weightAttrId,
+                "expectedRoundNumber", 1
+        ));
+        assertThat(depletedResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode depletedState = objectMapper.readTree(depletedResp.getBody()).get("gameState");
+        assertThat(depletedState.get("status").asText()).isEqualTo("FINISHED");
+        assertThat(depletedState.get("winner").asText()).isEqualTo("PLAYER");
+        assertThat(depletedState.get("finishReason").asText()).isEqualTo("CARDS_DEPLETED");
+        assertThat(depletedState.get("playerCardCount").asInt()).isEqualTo(32);
+        assertThat(depletedState.get("cpuCardCount").asInt()).isZero();
+        assertThat(gameRepository.findById(depletedGame.getId()).orElseThrow().getFinishReason())
+                .isEqualTo(FinishReason.CARDS_DEPLETED);
+
+        // --- 2) TIE_ON_LAST_CARD: jogador com apenas 1 carta empata com o CPU no nível de ameaça e perde ---
+        List<Card> crNonSuperTrump = deckCards.stream()
+                .filter(c -> !c.isSuperTrump())
+                .filter(c -> c.getAttributeValues().stream().anyMatch(av ->
+                        "threat_level".equals(av.getAttribute().getCode())
+                                && av.getNumericValue().compareTo(new BigDecimal("3")) == 0))
+                .toList();
+        assertThat(crNonSuperTrump.size()).isGreaterThanOrEqualTo(2);
+        Card playerLastCard = crNonSuperTrump.get(0);
+        Card cpuTopCard = crNonSuperTrump.get(1);
+        Long threatAttrId = playerLastCard.getAttributeValues().stream()
+                .filter(av -> "threat_level".equals(av.getAttribute().getCode()))
+                .findFirst().orElseThrow().getAttribute().getId();
+
+        List<Card> cpu31 = new ArrayList<>();
+        cpu31.add(cpuTopCard);
+        for (Card c : deckCards) {
+            if (!c.getId().equals(playerLastCard.getId()) && !c.getId().equals(cpuTopCard.getId())) {
+                cpu31.add(c);
+            }
+        }
+        Game tieLastCardGame = persistDeterministicGame(deck, "TesteTieLastCard", 50, List.of(playerLastCard), cpu31);
+
+        ResponseEntity<String> tieResp = postJson("/api/games/" + tieLastCardGame.getId() + "/rounds", Map.of(
+                "attributeId", threatAttrId,
+                "expectedRoundNumber", 1
+        ));
+        assertThat(tieResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode tieJson = objectMapper.readTree(tieResp.getBody());
+        assertThat(tieJson.get("result").asText()).isEqualTo("DRAW");
+        assertThat(tieJson.get("winnerFunFact").isNull()).isTrue();
+        assertThat(tieJson.get("winnerFunFactSource").isNull()).isTrue();
+        assertThat(tieJson.get("gameState").get("status").asText()).isEqualTo("FINISHED");
+        assertThat(tieJson.get("gameState").get("winner").asText()).isEqualTo("CPU");
+        assertThat(tieJson.get("gameState").get("finishReason").asText()).isEqualTo("TIE_ON_LAST_CARD");
+        assertThat(gameRepository.findById(tieLastCardGame.getId()).orElseThrow().getFinishReason())
+                .isEqualTo(FinishReason.TIE_ON_LAST_CARD);
+
+        // --- 3) MAX_ROUNDS_REACHED: partida com maxRounds=10 (impossível zerar 16 cartas em 10 rodadas) ---
+        JsonNode maxRoundsState = objectMapper.readTree(postJson("/api/games", Map.of(
+                "deckId", deck.getId(),
+                "playerNickname", "TesteMaxRounds",
+                "maxRounds", 10
+        )).getBody());
+        long maxRoundsGameId = maxRoundsState.get("gameId").asLong();
+
+        for (int r = 1; r <= 10; r++) {
+            ResponseEntity<String> roundResp;
+            if ("PLAYER".equals(maxRoundsState.get("currentTurn").asText())) {
+                long attrId = maxRoundsState.get("playerTopCard").get("attributes").get(0).get("attributeId").asLong();
+                roundResp = postJson("/api/games/" + maxRoundsGameId + "/rounds", Map.of(
+                        "attributeId", attrId,
+                        "expectedRoundNumber", r
+                ));
+            } else {
+                roundResp = postJson("/api/games/" + maxRoundsGameId + "/rounds", Map.of(
+                        "expectedRoundNumber", r
+                ));
+            }
+            assertThat(roundResp.getStatusCode()).isEqualTo(HttpStatus.OK);
+            maxRoundsState = objectMapper.readTree(roundResp.getBody()).get("gameState");
+        }
+
+        assertThat(maxRoundsState.get("status").asText()).isEqualTo("FINISHED");
+        assertThat(maxRoundsState.get("finishReason").asText()).isEqualTo("MAX_ROUNDS_REACHED");
+        assertThat(maxRoundsState.get("roundCount").asInt()).isEqualTo(10);
+        assertThat(gameRepository.findById(maxRoundsGameId).orElseThrow().getFinishReason())
+                .isEqualTo(FinishReason.MAX_ROUNDS_REACHED);
+
+        JsonNode maxHistory = objectMapper.readTree(
+                restTemplate.getForEntity("/api/games/" + maxRoundsGameId + "/history", String.class).getBody());
+        assertThat(maxHistory.get("finishReason").asText()).isEqualTo("MAX_ROUNDS_REACHED");
+        assertThat(maxHistory.get("totalRounds").asInt()).isEqualTo(10);
+    }
+
+    @Test
     void shouldAllowCorsPreflightOptionsFromLocalhostFrontend() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setOrigin("http://localhost:5173");
-        headers.setAccessControlRequestMethod(HttpMethod.POST);
-        headers.setAccessControlRequestHeaders(List.of("Content-Type"));
+        for (String origin : List.of("http://localhost:5173", "http://localhost:8081")) {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setOrigin(origin);
+            headers.setAccessControlRequestMethod(HttpMethod.POST);
+            headers.setAccessControlRequestHeaders(List.of("Content-Type"));
 
-        ResponseEntity<Void> response = restTemplate.exchange(
-                "/api/games",
-                HttpMethod.OPTIONS,
-                new HttpEntity<>(headers),
-                Void.class
-        );
+            ResponseEntity<Void> response = restTemplate.exchange(
+                    "/api/games",
+                    HttpMethod.OPTIONS,
+                    new HttpEntity<>(headers),
+                    Void.class
+            );
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getAccessControlAllowOrigin()).isEqualTo("http://localhost:5173");
-        assertThat(response.getHeaders().getAccessControlAllowMethods()).contains(HttpMethod.POST);
-        assertThat(response.getHeaders().getAccessControlAllowHeaders()).contains("Content-Type");
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getHeaders().getAccessControlAllowOrigin()).isEqualTo(origin);
+            assertThat(response.getHeaders().getAccessControlAllowMethods()).contains(HttpMethod.POST);
+            assertThat(response.getHeaders().getAccessControlAllowHeaders()).contains("Content-Type");
+        }
+    }
+
+    private Game persistDeterministicGame(Deck deck,
+                                          String nickname,
+                                          int maxRounds,
+                                          List<Card> playerCards,
+                                          List<Card> cpuCards) {
+        Player player = playerRepository.save(new Player(nickname));
+        Game game = gameRepository.save(
+                new Game(deck, player, deck.getSuperTrumpDefeatedByGroup(), maxRounds, CpuDifficulty.NORMAL));
+
+        List<GameCardPile> piles = new ArrayList<>(playerCards.size() + cpuCards.size());
+        for (int i = 0; i < playerCards.size(); i++) {
+            piles.add(new GameCardPile(game, playerCards.get(i), CardPileType.PLAYER, i));
+        }
+        for (int i = 0; i < cpuCards.size(); i++) {
+            piles.add(new GameCardPile(game, cpuCards.get(i), CardPileType.CPU, i));
+        }
+        gameCardPileRepository.saveAll(piles);
+        return game;
     }
 
     private ResponseEntity<String> postJson(String url, Object body) throws Exception {

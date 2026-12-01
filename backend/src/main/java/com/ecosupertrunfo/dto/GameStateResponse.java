@@ -1,5 +1,6 @@
 package com.ecosupertrunfo.dto;
 
+import com.ecosupertrunfo.domain.CpuDifficulty;
 import com.ecosupertrunfo.domain.FinishReason;
 import com.ecosupertrunfo.domain.Game;
 import com.ecosupertrunfo.domain.GameStatus;
@@ -16,6 +17,8 @@ public record GameStateResponse(
         Long deckId,
         String deckName,
         String playerNickname,
+        @Schema(description = "Dificuldade do computador: EASY ou NORMAL")
+        CpuDifficulty difficulty,
         GameStatus status,
         TurnOwner currentTurn,
         TurnOwner winner,
@@ -40,6 +43,7 @@ public record GameStateResponse(
                 game.getDeck().getId(),
                 game.getDeck().getName(),
                 game.getPlayer().getNickname(),
+                game.getDifficulty(),
                 game.getStatus(),
                 game.getCurrentTurn(),
                 game.getWinner(),

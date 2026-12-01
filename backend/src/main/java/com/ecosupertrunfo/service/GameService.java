@@ -2,6 +2,7 @@ package com.ecosupertrunfo.service;
 
 import com.ecosupertrunfo.domain.Card;
 import com.ecosupertrunfo.domain.CardPileType;
+import com.ecosupertrunfo.domain.CpuDifficulty;
 import com.ecosupertrunfo.domain.Deck;
 import com.ecosupertrunfo.domain.Game;
 import com.ecosupertrunfo.domain.GameCardPile;
@@ -53,8 +54,9 @@ public class GameService {
     private final GameCardPileRepository gameCardPileRepository;
     private final GameRoundRepository gameRoundRepository;
     private final GameEngine gameEngine;
-    private final CpuAttributeSelector cpuAttributeSelector;
+    private final CpuAttributeSelector normalCpuSelector;
     private final Random random = new SecureRandom();
+    private final CpuAttributeSelector easyCpuSelector = new RandomCpuSelector(random);
 
     public GameService(DeckRepository deckRepository,
                        CardRepository cardRepository,
@@ -63,7 +65,7 @@ public class GameService {
                        GameCardPileRepository gameCardPileRepository,
                        GameRoundRepository gameRoundRepository,
                        GameEngine gameEngine,
-                       CpuAttributeSelector cpuAttributeSelector) {
+                       CpuAttributeSelector normalCpuSelector) {
         this.deckRepository = deckRepository;
         this.cardRepository = cardRepository;
         this.playerRepository = playerRepository;
@@ -71,7 +73,7 @@ public class GameService {
         this.gameCardPileRepository = gameCardPileRepository;
         this.gameRoundRepository = gameRoundRepository;
         this.gameEngine = gameEngine;
-        this.cpuAttributeSelector = cpuAttributeSelector;
+        this.normalCpuSelector = normalCpuSelector;
     }
 
     @Transactional
@@ -81,13 +83,15 @@ public class GameService {
 
         List<Card> deckCards = cardRepository.findAllByDeckIdWithAttributesOrderByCode(deck.getId());
         int maxRounds = request.maxRounds() != null ? request.maxRounds() : GameEngine.DEFAULT_MAX_ROUNDS;
+        CpuDifficulty difficulty = request.difficulty() != null ? request.difficulty() : CpuDifficulty.NORMAL;
 
         GameState initialState = gameEngine.startGame(deckCards, deck.getSuperTrumpDefeatedByGroup(), maxRounds, random);
 
         String nickname = normalizeNickname(request.playerNickname());
         Player player = playerRepository.save(new Player(nickname));
 
-        Game game = gameRepository.save(new Game(deck, player, initialState.getSuperTrumpDefeatedByGroup(), maxRounds));
+        Game game = gameRepository.save(
+                new Game(deck, player, initialState.getSuperTrumpDefeatedByGroup(), maxRounds, difficulty));
 
         // Persiste as 32 cartas com posição exata (0..15 para PLAYER e 0..15 para CPU)
         List<GameCardPile> piles = new ArrayList<>(deckCards.size());
@@ -143,7 +147,10 @@ public class GameService {
             if (game.getCurrentTurn() == TurnOwner.PLAYER) {
                 outcome = gameEngine.playPlayerTurn(state, attributeId);
             } else {
-                outcome = gameEngine.playCpuTurn(state, deckCards, cpuAttributeSelector);
+                CpuAttributeSelector selector = game.getDifficulty() == CpuDifficulty.EASY
+                        ? easyCpuSelector
+                        : normalCpuSelector;
+                outcome = gameEngine.playCpuTurn(state, deckCards, selector);
             }
         } catch (IllegalArgumentException ex) {
             throw new InvalidGameActionException(ex.getMessage());

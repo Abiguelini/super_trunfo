@@ -1,5 +1,6 @@
 package com.ecosupertrunfo.dto;
 
+import com.ecosupertrunfo.domain.CpuDifficulty;
 import com.ecosupertrunfo.domain.FinishReason;
 import com.ecosupertrunfo.domain.Game;
 import com.ecosupertrunfo.domain.GameRound;
@@ -15,6 +16,7 @@ public record GameHistoryResponse(
         Long deckId,
         String deckName,
         String playerNickname,
+        CpuDifficulty difficulty,
         GameStatus status,
         TurnOwner winner,
         FinishReason finishReason,
@@ -39,6 +41,7 @@ public record GameHistoryResponse(
                 game.getDeck().getId(),
                 game.getDeck().getName(),
                 game.getPlayer().getNickname(),
+                game.getDifficulty(),
                 game.getStatus(),
                 game.getWinner(),
                 game.getFinishReason(),

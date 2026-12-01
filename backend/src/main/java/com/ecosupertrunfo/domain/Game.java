@@ -59,6 +59,10 @@ public class Game {
     @Column(name = "max_rounds", nullable = false)
     private int maxRounds;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "difficulty", nullable = false, length = 10)
+    private CpuDifficulty difficulty;
+
     // Atualizado em toda rodada (inclusive empate), garantindo que o @Version sempre incremente
     @Column(name = "round_count", nullable = false)
     private int roundCount;
@@ -79,12 +83,21 @@ public class Game {
     }
 
     public Game(Deck deck, Player player, String superTrumpDefeatedByGroup, int maxRounds) {
+        this(deck, player, superTrumpDefeatedByGroup, maxRounds, CpuDifficulty.NORMAL);
+    }
+
+    public Game(Deck deck,
+                Player player,
+                String superTrumpDefeatedByGroup,
+                int maxRounds,
+                CpuDifficulty difficulty) {
         this.deck = deck;
         this.player = player;
         this.status = GameStatus.IN_PROGRESS;
         this.currentTurn = TurnOwner.PLAYER;
         this.superTrumpDefeatedByGroup = superTrumpDefeatedByGroup;
         this.maxRounds = maxRounds;
+        this.difficulty = difficulty != null ? difficulty : CpuDifficulty.NORMAL;
         this.roundCount = 0;
         this.createdAt = OffsetDateTime.now();
     }
@@ -134,6 +147,10 @@ public class Game {
 
     public int getMaxRounds() {
         return maxRounds;
+    }
+
+    public CpuDifficulty getDifficulty() {
+        return difficulty;
     }
 
     public int getRoundCount() {
