@@ -67,32 +67,57 @@ A tabela completa com todas as 32 cartas, faixas originais e URLs de referência
 
 ---
 
-## Como rodar e validar localmente (até a Fase 2)
+## Como rodar e validar localmente
 
-1. Crie o arquivo `.env` a partir do modelo:
+### 1. Configurar variáveis de ambiente
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-2. Suba o PostgreSQL 16 + API Spring Boot 3 via Docker Compose (o Flyway aplica automaticamente `V1`, `V2` e `V3` ao subir a API):
+### 2. Subir tudo via Docker Compose (PostgreSQL + API + Front-end)
 
 ```powershell
-# Se você aplicou V1-V3 manualmente via psql na Fase 1, limpe o volume antes:
-docker compose down -v
-
-# Sobe postgres + api (compila e empacota dentro do Docker)
-docker compose --profile api up -d --build
-docker compose ps
+# Sobe banco + back-end (porta 8080) + front-end Vite em modo dev (porta 5173)
+docker compose --profile app up -d --build
+docker compose --profile app ps
 ```
 
-3. Teste os endpoints da API e o **Swagger UI**:
-   - Swagger UI: `http://localhost:8080/swagger-ui.html`
-   - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
-   - Catálogo (leitura): `GET /api/decks`, `GET /api/decks/1`, `GET /api/decks/1/cards`, `GET /api/cards/1`
-   - Partidas (Fase 4): `POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`
+Você também pode subir serviços separadamente:
+- Apenas banco: `docker compose up -d`
+- Banco + API: `docker compose --profile api up -d --build`
+- Apenas Front-end (com API rodando localmente ou em outro container): `docker compose --profile front up -d --build`
 
-### Exemplos de chamada no PowerShell (`Invoke-RestMethod`)
+URLs disponíveis:
+- **Aplicação Web (Front-end):** `http://localhost:5173`
+- **Swagger UI (API):** `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+- Catálogo (leitura): `GET /api/decks`, `GET /api/decks/1`, `GET /api/decks/1/cards`, `GET /api/cards/1`
+- Partidas: `POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`
+
+### 3. Rodar o Front-end localmente (sem Docker, com Node 20+)
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+Para rodar os testes e o build do front-end:
+
+```powershell
+# Localmente (com Node 20+ instalado)
+cd frontend
+npm test
+npm run build
+
+# Ou diretamente dentro do container Docker (sem precisar instalar Node localmente)
+docker compose --profile front exec -T front npm test
+docker compose --profile front exec -T front npm run build
+```
+
+### 4. Exemplos de chamada no PowerShell (`Invoke-RestMethod`)
 
 ```powershell
 # 1. Criar nova partida (playerNickname e maxRounds são opcionais; padrão: "Anônimo" e 50 rodadas)
@@ -119,17 +144,19 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/games/$($game.gameId)/history" | ConvertTo-Json -Depth 6
 ```
 
-4. Rodar todos os testes (unitários + integração com **PostgreSQL 16 real via Testcontainers**, exige apenas Java 21 + Docker Desktop aberto):
+### 5. Rodar os testes do Back-end (unitários + integração com PostgreSQL 16 real via Testcontainers)
+
+Exige Java 21 e Docker Desktop aberto:
 
 ```powershell
 cd backend
 .\mvnw.cmd test
 ```
 
-5. Para encerrar o ambiente local:
+### 6. Encerrar o ambiente local
 
 ```powershell
-docker compose --profile api down
+docker compose --profile app down
 ```
 
 ---
@@ -193,6 +220,15 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - Proteção contra duplo clique/concorrência (`@Version` + `expectedRoundNumber` opcional) retornando `409 Conflict` em `ProblemDetail`, além de `400` (validação/atributo inválido) e `404` (recurso inexistente);
 - Cobertura com testes de integração Testcontainers (`GameApiIntegrationTest`), incluindo partida completa via API, 2 requisições paralelas em threads (`[200, 409]`) e preflight CORS `OPTIONS`.
 
+### Fase 5 — Front-end
+- Criado o projeto `/frontend` com React 19 + Vite + TypeScript + Tailwind CSS v4 + `react-router-dom` (dependências mínimas, sem biblioteca pesada de UI nem de estado);
+- Cliente HTTP tipado (`src/api/types.ts` e `src/api/client.ts`) fiel aos DTOs reais e ao `/v3/api-docs` (incluindo `FinishReason`: `CARDS_DEPLETED`, `TIE_ON_LAST_CARD`, `MAX_ROUNDS_REACHED`), usando `VITE_API_URL` (`frontend/.env.example`), `ProblemDetail` e envio obrigatório de `expectedRoundNumber = roundCount + 1`;
+- Implementadas todas as telas: Início (`HomePage` com apelido opcional, limite de rodadas `10..200` e "Continuar última partida" via `localStorage`), Mesa de jogo (`GameTable` com 5 atributos clicáveis, selo "menor vence" e botão "Ver jogada do computador"), Resultado da rodada (`RoundResultPanel` com flip 3D respeitando `prefers-reduced-motion`, destaque de Super Trunfo, "Você sabia?" ou aviso de empate com monte acumulado), Fim de partida (`GameFinished` com vencedor, motivo traduzido, estatísticas/tabela do `/history` e "Jogar de novo") e Galeria (`GalleryPage` com filtro por grupo e modal de detalhes);
+- Utilitários testados para formatação pt-BR com unidade inteligente (`0,008 kg` → `8 g`, `125000 kg` → `125 t`, `135 cm` → `1,35 m`) e parser seguro de fontes (`parseSources` + `SourceLinks` com `target="_blank" rel="noopener noreferrer"`, múltiplas fontes por `" | "` e fallback sem URL);
+- Visual ecológico (*mobile-first*, cores e ícones SVG próprios por grupo A–D) com fallback visual por grupo pronto para receber as imagens reais na Fase 6;
+- Tratamento de loading, desabilitação de botões durante requisições e sincronização automática em conflito `409` (`GET /api/games/{id}`);
+- Configurado serviço `front` no `docker-compose.yml` (`profiles: ["app", "front"]`) com `frontend/Dockerfile` em modo dev e polling no Vite para Windows/Docker, e 21 testes Vitest + Testing Library passando.
+
 ---
 
 ## Roadmap das fases
@@ -202,6 +238,6 @@ Uma fase só é considerada concluída quando atender a todos os critérios abai
 - [x] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI, ProblemDetail e testes com Testcontainers.
 - [x] **Fase 3 — Motor do jogo:** embaralhamento determinístico, resolução de rodada, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e testes unitários fortes.
 - [x] **Fase 4 — API de partida:** migration `V4`, endpoints de `games`/`rounds`/`history`, concorrência `@Version` (409), validação `ProblemDetail`, CORS preflight e testes Testcontainers.
-- [ ] **Fase 5 — Front-end:** 5 telas responsivas (*mobile-first*) com identidade ecológica consumindo a API.
-- [ ] **Fase 6 — Polimento:** animações, tratamento de erros, acessibilidade, prints no README e roteiro de demonstração.
+- [x] **Fase 5 — Front-end:** interface responsiva (*mobile-first*) com identidade ecológica, galeria, mesa de jogo, resultado da rodada, fim de partida e testes Vitest.
+- [ ] **Fase 6 — Polimento:** imagens reais com licença livre e crédito, build de produção com Nginx, refinamento de animações/acessibilidade, prints no README e roteiro de demonstração.
 - [ ] **Fase 7 — Extras (se houver tempo):** login, ranking, multiplayer 1x1, quiz bônus e deploy.
