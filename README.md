@@ -1,73 +1,77 @@
 # Eco Super Trunfo
 
-Jogo de cartas educativo no estilo **Super Trunfo** com foco em **Meio Ambiente** (biodiversidade, clima, energia, água, resíduos e conservação).
+Jogo de cartas educativo no estilo **Super Trunfo** focado em **biodiversidade e conservação ambiental do Brasil**.
 
 **Objetivo duplo:**
-1. Proporcionar uma partida divertida de Super Trunfo contra o computador.
-2. Ensinar fatos ambientais reais e verificáveis a cada rodada, sempre com fonte citada (IUCN, ICMBio, INPE, MapBiomas, IBGE, IPCC, IRENA, entre outras).
+1. Proporcionar uma partida divertida de Super Trunfo contra o computador (nos modos **Fácil** e **Normal**).
+2. Ensinar dados científicos reais e verificáveis da fauna brasileira ameaçada de extinção (**Portaria MMA nº 148/2022 — ICMBio**), exibindo curiosidades (*"Você sabia?"*) com links oficiais a cada rodada.
 
 ---
 
-## Stack tecnológica
+## Arquitetura
 
-- **Back-end:** Java 21, Spring Boot 3 (Web, Data JPA, Validation), Maven, `springdoc-openapi` (Swagger UI), JUnit 5 + Mockito.
-- **Banco de dados:** PostgreSQL 16 + migrations com Flyway.
-- **Front-end:** React + Vite + TypeScript + Tailwind CSS + Vitest.
-- **Infra local:** Docker Compose (`postgres`, `api` e `front`).
+```mermaid
+flowchart LR
+    Browser["Navegador do Jogador<br/>(Desktop / Mobile 360px+)"]
+    FrontDev["Front-end Dev<br/>React 19 + Vite + Tailwind<br/>(localhost:5173)"]
+    FrontProd["Front-end Prod<br/>Build estático + Nginx<br/>(localhost:8081)"]
+    API["Back-end API REST<br/>Java 21 + Spring Boot 3.4<br/>(localhost:8080)"]
+    Engine["GameEngine (Java puro)<br/>+ CpuAttributeSelector<br/>(EASY / NORMAL)"]
+    DB["PostgreSQL 16<br/>+ Flyway (V1 a V6)"]
 
----
+    Browser -->|"HTTP (dev)"| FrontDev
+    Browser -->|"HTTP (prod)"| FrontProd
+    Browser -->|"REST JSON / ProblemDetail<br/>(VITE_API_URL)"| API
+    API --> Engine
+    API -->|"JPA / Hibernate<br/>(@Version + @Transactional)"| DB
+```
 
-## Regras do jogo (MVP)
-
-- **Baralho:** 32 cartas organizadas em 4 grupos (`A`–`D`, 8 cartas por grupo: `A1` a `D8`), sendo `D1` a carta **Super Trunfo**.
-- **Atributos:** 5 atributos numéricos por carta. Cada atributo define se o **maior** ou o **menor** valor vence (`higherWins`).
-- **Modo inicial:** Jogador x Computador (baralho embaralhado e dividido igualmente: 16 cartas para cada lado).
-- **Rodada:**
-  - Na vez do jogador, ele escolhe um dos 5 atributos.
-  - Na vez do computador, o jogador avança a rodada (*"Ver jogada do Computador"*) e o back-end escolhe o atributo do CPU e resolve aquela rodada.
-  - Quem vence leva as cartas disputadas (mais eventuais cartas acumuladas de empates) para o final do seu monte.
-- **Empate:** as cartas da rodada ficam acumuladas para a próxima disputa, e quem estava na vez continua escolhendo o atributo. Se um jogador empatar com sua **última carta**, ele perde a partida.
-- **Super Trunfo (`D1`):** quem está com o Super Trunfo escolhe um atributo normalmente e o back-end aplica a regra automática — ele vence qualquer carta, **exceto** as do grupo configurável (`A1`–`A8` por padrão).
-- **Aprendizado:** ao final de cada rodada, é exibido o bloco **"Você sabia?"** da carta vencedora com a fonte oficial do dado.
-
----
-
-## Estrutura do monorepo
+### Estrutura do monorepo
 
 ```text
 supetrunfo/
 ├── .env.example          # Modelo de variáveis de ambiente (copiar para .env)
 ├── .gitignore            # Arquivos ignorados pelo Git
-├── docker-compose.yml    # Infraestrutura local (PostgreSQL + profiles para API e Front)
-├── README.md             # Documentação principal do projeto
+├── docker-compose.yml    # PostgreSQL 16 + profiles (api, front, app, prod)
+├── README.md             # Documentação principal e roteiro de demonstração
 ├── docs/
-│   └── architecture.md   # Regras detalhadas, decisões arquiteturais e contrato da API
-├── backend/              # API Java 21 + Spring Boot 3 (a partir da Fase 2)
-└── frontend/             # Interface React + Vite + Tailwind (a partir da Fase 5)
+│   ├── architecture.md   # Regras, modelo ER (Mermaid) e contrato REST
+│   ├── fontes.md         # Tabela das 32 cartas com faixas e URLs oficiais
+│   ├── imagens.md        # Créditos, licenças livres e origens no Wikimedia Commons
+│   └── screenshots/      # Prints das telas da aplicação
+├── backend/              # API Java 21 + Spring Boot 3 + Flyway (V1–V6) + Testcontainers
+└── frontend/             # React 19 + Vite + TypeScript + Tailwind v4 + Vitest + Nginx prod
 ```
 
 ---
 
-## Baralho MVP — Animais Ameaçados do Brasil
+## Regras do jogo e Baralho MVP
 
-Todas as 32 cartas representam espécies oficialmente ameaçadas no Brasil segundo a **Portaria MMA nº 148/2022 (ICMBio)**, distribuídas em 4 grupos:
+Baralho **Animais Ameaçados do Brasil** — 32 espécies oficiais da **Portaria MMA nº 148/2022**:
 - **Grupo A — Mamíferos Terrestres (`A1`–`A8`)** *(vencem o Super Trunfo `D1`)*
 - **Grupo B — Fauna Aquática e Marinha (`B1`–`B8`)**
 - **Grupo C — Répteis e Peixes (`C1`–`C8`)**
-- **Grupo D — Aves (`D1`–`D8`)**, com `D1` (**Ararinha-azul**) como **Super Trunfo**
+- **Grupo D — Aves (`D1`–`D8`)**, sendo `D1` (**Ararinha-azul**) o **Super Trunfo**
 
-### Os 5 atributos do baralho
-1. **Peso médio (`average_weight_kg`, `kg`)** — Maior vence (`higher_wins = true`)
-2. **Comprimento médio (`average_length_cm`, `cm`)** — Maior vence (`higher_wins = true`)
-3. **Longevidade documentada (`lifespan_years`, `anos`)** — Maior vence (`higher_wins = true`). Registra a **média em vida livre** ou o **máximo documentado em cativeiro / vida livre**, sempre explicitado no campo `source` de cada valor.
+### Os 5 atributos
+1. **Peso médio (`average_weight_kg`, `kg`)** — Maior vence (`higher_wins = true`). No front, exibido com unidade inteligente (`0,008 kg` → `8 g`; `125000 kg` → `125 t`).
+2. **Comprimento médio (`average_length_cm`, `cm`)** — Maior vence (`higher_wins = true`). Acima de `100 cm`, formatado em metros (`135 cm` → `1,35 m`).
+3. **Longevidade documentada (`lifespan_years`, `anos`)** — Maior vence (`higher_wins = true`), especificando média em vida livre ou máximo documentado na fonte de cada valor.
 4. **Filhotes por ninhada/postura (`offspring_per_litter`, `filhotes/ovos`)** — **Menor vence** (`higher_wins = false`): espécies com menos filhotes por ciclo têm recuperação populacional mais lenta.
-5. **Nível de ameaça (`threat_level`, escala `1–4` da Portaria MMA nº 148/2022)** — Maior vence (`higher_wins = true`): `1=VU`, `2=EN`, `3=CR`, `4=EW`.
+5. **Nível de ameaça (`threat_level`, escala `1–4` MMA 148/2022)** — Maior vence (`higher_wins = true`): `1 = VU`, `2 = EN`, `3 = CR`, `4 = EW`.
 
-A tabela completa com todas as 32 cartas, faixas originais e URLs de referência está em `docs/fontes.md`.
+### Regras da partida
+- 32 cartas embaralhadas e divididas igualmente (`16` para o jogador, `16` para o computador).
+- **Dificuldade do computador:** `NORMAL` (padrão — `RelativeBestCpuSelector`, escolhe o atributo que vence mais cartas do baralho) ou `EASY` (`RandomCpuSelector`, escolha aleatória).
+- **Empate:** as duas cartas acumulam no monte de empate e quem estava na vez continua escolhendo. Quem empatar sem cartas restantes perde (`TIE_ON_LAST_CARD`).
+- **Super Trunfo (`D1`):** vence qualquer carta, exceto as do Grupo `A`, que o derrotam.
+- **Fim de partida:** ocorre por falta de cartas (`CARDS_DEPLETED`), empate na última carta (`TIE_ON_LAST_CARD`) ou limite configurável de `10` a `200` rodadas (`MAX_ROUNDS_REACHED`, padrão `50`).
+
+Fontes científicas em [`docs/fontes.md`](docs/fontes.md) e créditos/licenças livres das imagens em [`docs/imagens.md`](docs/imagens.md) (31 fotos verificadas do Wikimedia Commons sob Domínio Público, CC0, CC BY ou CC BY-SA; `C8` *Bothrops pirajai* utiliza fallback visual do Grupo C por ausência de foto verificada com licença livre).
 
 ---
 
-## Como rodar e validar localmente
+## Como rodar e testar
 
 ### 1. Configurar variáveis de ambiente
 
@@ -75,27 +79,30 @@ A tabela completa com todas as 32 cartas, faixas originais e URLs de referência
 Copy-Item .env.example .env
 ```
 
-### 2. Subir tudo via Docker Compose (PostgreSQL + API + Front-end)
+*(Confira em `.env` que `APP_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8081` para liberar tanto o modo dev quanto o Nginx de produção.)*
+
+### 2. Rodar com Docker Compose
 
 ```powershell
-# Sobe banco + back-end (porta 8080) + front-end Vite em modo dev (porta 5173)
+# Pilha completa em modo desenvolvimento (PostgreSQL + API :8080 + Front Vite :5173)
 docker compose --profile app up -d --build
-docker compose --profile app ps
+
+# Pilha completa em modo produção (PostgreSQL + API :8080 + Front build/Nginx :8081)
+docker compose --profile prod up -d --build
+
+# Perfis individuais (sem afetar os demais)
+docker compose up -d                              # Apenas PostgreSQL 16 (:5432)
+docker compose --profile api up -d --build        # PostgreSQL + API (:8080)
+docker compose --profile front up -d --build      # Apenas Front dev (:5173)
 ```
 
-Você também pode subir serviços separadamente:
-- Apenas banco: `docker compose up -d`
-- Banco + API: `docker compose --profile api up -d --build`
-- Apenas Front-end (com API rodando localmente ou em outro container): `docker compose --profile front up -d --build`
-
-URLs disponíveis:
-- **Aplicação Web (Front-end):** `http://localhost:5173`
+URLs:
+- **Front-end (dev Vite):** `http://localhost:5173`
+- **Front-end (prod Nginx):** `http://localhost:8081`
 - **Swagger UI (API):** `http://localhost:8080/swagger-ui.html`
 - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
-- Catálogo (leitura): `GET /api/decks`, `GET /api/decks/1`, `GET /api/decks/1/cards`, `GET /api/cards/1`
-- Partidas: `POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`
 
-### 3. Rodar o Front-end localmente (sem Docker, com Node 20+)
+### 3. Rodar o Front-end localmente (Node 20+)
 
 ```powershell
 cd frontend
@@ -104,140 +111,130 @@ npm install
 npm run dev
 ```
 
-Para rodar os testes e o build do front-end:
+### 4. Rodar todos os testes e build
 
 ```powershell
-# Localmente (com Node 20+ instalado)
+# Back-end: unitários + integração com PostgreSQL 16 real via Testcontainers
+cd backend
+.\mvnw.cmd test
+
+# Front-end (localmente com Node 20+)
 cd frontend
 npm test
 npm run build
 
-# Ou diretamente dentro do container Docker (sem precisar instalar Node localmente)
+# Front-end (dentro do container Docker, sem precisar instalar Node localmente)
 docker compose --profile front exec -T front npm test
 docker compose --profile front exec -T front npm run build
 ```
 
-### 4. Exemplos de chamada no PowerShell (`Invoke-RestMethod`)
+### 5. Encerrar os containers
 
 ```powershell
-# 1. Criar nova partida (playerNickname e maxRounds são opcionais; padrão: "Anônimo" e 50 rodadas)
+docker compose --profile app --profile prod down
+```
+
+---
+
+## Endpoints da API REST
+
+Todos os erros seguem RFC 7807 (`application/problem+json` — `ProblemDetail`): `400` (validação/atributo/enum inválido), `404` (recurso inexistente) e `409` (turno errado, partida encerrada ou conflito de concorrência `@Version`/`expectedRoundNumber`).
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/api/decks` | Lista os baralhos disponíveis com quantidade de cartas. |
+| `GET` | `/api/decks/{id}` | Detalhes do baralho e seus 5 atributos ordenados. |
+| `GET` | `/api/decks/{id}/cards` | Lista as 32 cartas do baralho ordenadas (`JOIN FETCH` em consulta única). |
+| `GET` | `/api/cards/{id}` | Detalhes completos de uma carta com atributos e fontes. |
+| `POST` | `/api/games` | Cria partida (`deckId`, `playerNickname` opcional, `maxRounds` 10–200, `difficulty` `EASY`/`NORMAL`). |
+| `GET` | `/api/games/{id}` | Estado atual da partida (**nunca expõe a carta do computador**, apenas `cpuCardCount`). |
+| `POST` | `/api/games/{id}/rounds` | Resolve a próxima rodada (`attributeId` na vez do jogador; omitido na vez do CPU; `expectedRoundNumber` opcional). |
+| `GET` | `/api/games/{id}/history` | Histórico completo das rodadas e estatísticas da partida. |
+
+### Exemplo rápido no PowerShell
+
+```powershell
 $game = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games" `
-  -ContentType "application/json" `
-  -Body '{"deckId": 1, "playerNickname": "Alvaro", "maxRounds": 50}'
-$game | ConvertTo-Json -Depth 6
+  -ContentType "application/json; charset=utf-8" `
+  -Body '{"deckId": 1, "playerNickname": "Alvaro", "maxRounds": 50, "difficulty": "NORMAL"}'
 
-# 2. Consultar estado atual (não expõe a carta do computador, apenas cpuCardCount)
-Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/games/$($game.gameId)" | ConvertTo-Json -Depth 6
-
-# 3. Jogar rodada na vez do JOGADOR (envia attributeId + expectedRoundNumber opcional contra duplo clique)
-$round = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gameId)/rounds" `
-  -ContentType "application/json" `
-  -Body '{"attributeId": 1, "expectedRoundNumber": 1}'
-$round | ConvertTo-Json -Depth 6
-
-# 4. Jogar rodada na vez do COMPUTADOR (omitir attributeId)
+# Jogada do jogador (rodada 1)
 Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gameId)/rounds" `
-  -ContentType "application/json" `
-  -Body '{}' | ConvertTo-Json -Depth 6
+  -ContentType "application/json; charset=utf-8" `
+  -Body '{"attributeId": 1, "expectedRoundNumber": 1}'
 
-# 5. Consultar histórico completo e estatísticas da partida
-Invoke-RestMethod -Method Get -Uri "http://localhost:8080/api/games/$($game.gameId)/history" | ConvertTo-Json -Depth 6
+# Jogada do computador (omitir attributeId)
+Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gameId)/rounds" `
+  -ContentType "application/json; charset=utf-8" `
+  -Body '{"expectedRoundNumber": 2}'
 ```
 
-### 5. Rodar os testes do Back-end (unitários + integração com PostgreSQL 16 real via Testcontainers)
+---
 
-Exige Java 21 e Docker Desktop aberto:
+## Decisões técnicas
 
-```powershell
-cd backend
-.\mvnw.cmd test
-```
-
-### 6. Encerrar o ambiente local
-
-```powershell
-docker compose --profile app down
-```
+- **Nenhuma regra de jogo no front-end:** toda comparação, empate, Super Trunfo e decisão do CPU roda exclusivamente no `GameEngine` (Java puro, testável sem banco) dentro de uma única `@Transactional` por rodada no `GameService`.
+- **Segurança contra vazamento da mão do CPU:** `GET /api/games/{id}` retorna apenas `playerTopCard` e `cpuCardCount`; a carta do CPU só é revelada no `RoundResponse` de uma rodada já resolvida.
+- **Proteção contra duplo clique / concorrência:** combinação de `@Version` (otimistic locking com `saveAndFlush` antes de atualizar pilhas) e `expectedRoundNumber = roundCount + 1`, devolvendo `409 Conflict` e sincronizando automaticamente no front-end.
+- **Precisão numérica:** `NUMERIC(16,4)` + `BigDecimal.compareTo` para suportar desde `0.0080 kg` (`C7`) até `125000.0000 kg` (`B8`) sem erro de ponto flutuante.
+- **CPU sem distorção por outliers:** no modo `NORMAL`, o `RelativeBestCpuSelector` escolhe o atributo que vence mais cartas no baralho (evitando que os 125.000 kg da baleia-azul achatem pesos médios).
+- **Licenciamento rigoroso:** todas as imagens possuem licença livre comprovada no Wikimedia Commons, com atribuição explícita na Galeria e na página `/credits`, mantendo fallback visual elegante quando não há foto livre verificada (`C8`).
 
 ---
 
 ## Limitações conhecidas do MVP
 
-- **Sem autenticação/login:** jogadores são criados de forma anônima (com apelido opcional, padrão `"Anônimo"`).
-- **IDs sequenciais:** partidas utilizam `BIGSERIAL` (1, 2, 3...), portanto qualquer pessoa que conheça o `id` consegue consultar ou jogar naquela partida. Autenticação e controle de acesso ficam planejados para a Fase 7.
+- **Sem autenticação/login:** jogadores são criados de forma anônima (apelido opcional, padrão `"Anônimo"`).
+- **IDs sequenciais:** partidas usam `BIGSERIAL` (`1, 2, 3...`), portanto qualquer pessoa com o `id` acessa aquela partida. Autenticação e controle de acesso ficam para evoluções futuras (Fase 7).
+- **Carta `C8` sem fotografia:** *Bothrops pirajai* não possui imagem com licença livre verificada no Wikimedia Commons e usa o fallback visual do Grupo C.
 
 ---
 
-## Definição de pronto (por fase)
+## Roteiro de demonstração (3 minutos)
 
-Uma fase só é considerada concluída quando atender a todos os critérios abaixo:
-- Compila sem erros;
-- Todos os testes passam;
-- Roda corretamente via `docker compose up`;
-- `README.md` atualizado com o que foi feito e como testar.
+1. **0:00 – 0:30 | Início e proposta educativa (`http://localhost:5173` ou `:8081`):**
+   - Apresente o Eco Super Trunfo (dados oficiais da Portaria MMA nº 148/2022), informe um apelido, escolha a dificuldade (**Normal** ou **Fácil**) e o limite de rodadas (`10`–`200`), e clique em **Nova partida**.
+2. **0:30 – 1:15 | Mesa de jogo e primeira rodada:**
+   - Mostre o placar (`16 × 16`), a carta oculta do computador (sem vazamento no `GET`) e o selo **"menor vence"** em *Filhotes por ninhada/postura*.
+   - Clique em um atributo: destaque a animação de virar a carta do computador, os valores formatados em pt-BR (`g` / `kg` / `t`, `cm` / `m`) e o bloco **"Você sabia?"** com link clicável para a fonte oficial.
+3. **1:15 – 1:50 | Vez do computador e Super Trunfo / Empate:**
+   - Quando o computador vencer, clique em **"Ver jogada do computador"** (`POST` sem `attributeId`) mostrando que a decisão vem da API. Se houver empate, destaque o monte acumulado e a ausência de vencedor; se aparecer `D1` (Ararinha-azul), explique a regra do Super Trunfo vs Grupo A.
+4. **1:50 – 2:25 | Galeria e Créditos (`/gallery` e `/credits`):**
+   - Abra a **Galeria**, filtre por grupo (A–D) e clique em uma carta para mostrar os 5 atributos com suas fontes e o bloco **Crédito da imagem** (autor, licença e link do Wikimedia Commons). Mostre rapidamente a página **Créditos** e o fallback honesto da `C8`.
+5. **2:25 – 3:00 | API, Swagger e Qualidade (`http://localhost:8080/swagger-ui.html`):**
+   - Abra o Swagger UI destacando `GET /api/decks`, `POST /api/games`, `POST /api/games/{id}/rounds` e `GET /api/games/{id}/history`, e mencione a suíte automatizada (Testcontainers PostgreSQL 16 real + testes de concorrência 409 + 250 partidas invariantes + Vitest no front).
 
 ---
 
-## O que foi feito até agora
+## Prints das telas (`docs/screenshots/`)
 
-### Fase 0 — Planejamento
-- Criada a estrutura inicial do monorepo (`/backend`, `/frontend`, `/docs`);
-- Configurados `.env.example` e `.gitignore` (sem senhas/chaves no código ou no Git);
-- Configurado `docker-compose.yml` com PostgreSQL 16 (`healthcheck`) ativo por padrão e `api`/`front` prontos sob `profiles`;
-- Documentadas as regras fechadas da partida e o contrato inicial da API em `docs/architecture.md`;
-- Inicializado o repositório Git com commits no padrão Conventional Commits.
+> Capturas a adicionar em `docs/screenshots/` com os nomes abaixo:
 
-### Fase 1 — Dados
-- Definido o baralho **Animais Ameaçados do Brasil** (32 cartas, 5 atributos, 100% aderente à Portaria MMA nº 148/2022);
-- Documentadas todas as fontes com URLs completas, faixas originais (`PM`) e notas sobre fontes secundárias em `docs/fontes.md`;
-- Adicionado o diagrama ER final em Mermaid (com `NUMERIC(16,4)`) em `docs/architecture.md`;
-- Criadas e validadas no PostgreSQL 16 as migrations Flyway `V1`, `V2` e `V3` em `backend/src/main/resources/db/migration/`.
+- `docs/screenshots/01-inicio.png` — Tela inicial (apelido, limite de rodadas, seletor Fácil/Normal e "Continuar última partida")
+- `docs/screenshots/02-mesa-jogo.png` — Mesa de jogo (carta do jogador com foto real, selo "menor vence", placar e carta oculta do CPU)
+- `docs/screenshots/03-resultado-rodada.png` — Resultado da rodada (carta do CPU revelada, valores comparados e bloco "Você sabia?" com link da fonte)
+- `docs/screenshots/04-fim-partida.png` — Fim de partida (vencedor, motivo traduzido, estatísticas e histórico de rodadas)
+- `docs/screenshots/05-galeria-detalhe.png` — Galeria das 32 cartas com filtro por grupo e modal de detalhes + crédito da imagem
+- `docs/screenshots/06-creditos.png` — Página `/credits` com autoria, licenças livres e links do Wikimedia Commons
 
-### Fase 2 — Back-end base (somente leitura)
-- Inicializado o projeto Java 21 + Spring Boot 3.4.5 + Maven Wrapper (`mvnw` / `mvnw.cmd`) e `backend/Dockerfile`;
-- Mapeadas as entidades JPA do catálogo (`Deck`, `Attribute`, `Card`, `CardAttributeValue`) com `ddl-auto=validate`, `open-in-view=false` e `@JdbcTypeCode(SqlTypes.CHAR)` para compatibilidade com `CHAR(1)` do PostgreSQL;
-- Implementados os endpoints de leitura (`GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/cards/{id}`) usando Java `record` DTOs, `JOIN FETCH` em consulta única e ordenação por código da carta + `display_order`;
-- Padronizados os erros 404/400 em RFC 7807 (`ProblemDetail`), habilitados CORS configurável por variável de ambiente e Swagger UI (`/swagger-ui.html`);
-- Criados testes unitários (JUnit 5 + Mockito) e testes de integração com **PostgreSQL 16 real (Testcontainers)** validando migrations `V1`–`V3`, contagem exata de 1 query SQL no `JOIN FETCH`, `C7 = 0.0080` e respostas `ProblemDetail`.
-
-### Fase 3 — Motor do jogo (lógica pura)
-- Criados os enums e objetos de estado em memória (`TurnOwner`, `RoundResult`, `GameStatus`, `GameState` com `Deque<Card>` FIFO e `RoundOutcome`);
-- Implementado o `GameEngine` puro (testável sem banco) com:
-  - Embaralhamento determinístico com `Random` injetado e distribuição igualitária (`16` e `16`);
-  - Regra configurável do Super Trunfo (`D1` perde para o grupo configurado no baralho — padrão `A` — e vence os demais);
-  - Comparação com `BigDecimal.compareTo` respeitando `higherWins` (`offspring_per_litter` com menor vence);
-  - Empate simples/consecutivo com ordem exata de retorno ao vencedor (`tiePile` → carta própria → carta do adversário) e derrota ao empatar sem cartas restantes;
-  - Limite configurável `maxRounds` (padrão `50`), encerrando por maior quantidade de cartas na mão (ou `winner = null` se igual);
-  - Validações de turno, partida encerrada e pertencimento do `attributeId` ao baralho;
-- Implementadas as estratégias do computador (`RelativeBestCpuSelector` por ranking no baralho e `RandomCpuSelector` com seed);
-- Cobertura com testes unitários puros (`GameEngineTest` + `CpuAttributeSelectorTest` + `TestDeckBuilder`), incluindo teste de invariantes simulando **250 partidas com limite padrão e 250 com limite alto (fim natural)**.
-
-### Fase 4 — API de partida
-- Criada a migration `V4__add_game_control_columns.sql` (sem alterar `V1`–`V3`) adicionando `max_rounds` (`10..200`), `round_count`, `finish_reason` (`CARDS_DEPLETED`, `TIE_ON_LAST_CARD`, `MAX_ROUNDS_REACHED`) e `version` (`@Version`) na tabela `games`;
-- Mapeadas as entidades JPA `Player`, `Game`, `GameCardPile` e `GameRound` + respectivos repositórios;
-- Implementados `GameService` (`@Transactional` por rodada, reconstruindo e persistindo `game_card_piles` na ordem exata de `position`) e `GameController` (`POST /api/games`, `GET /api/games/{id}`, `POST /api/games/{id}/rounds`, `GET /api/games/{id}/history`);
-- Garantido que `GET /api/games/{id}` nunca expõe a mão do computador e que em empates (`DRAW`) `winnerFunFact` e `winnerFunFactSource` retornam `null`;
-- Proteção contra duplo clique/concorrência (`@Version` + `expectedRoundNumber` opcional) retornando `409 Conflict` em `ProblemDetail`, além de `400` (validação/atributo inválido) e `404` (recurso inexistente);
-- Cobertura com testes de integração Testcontainers (`GameApiIntegrationTest`), incluindo partida completa via API, 2 requisições paralelas em threads (`[200, 409]`) e preflight CORS `OPTIONS`.
-
-### Fase 5 — Front-end
-- Criado o projeto `/frontend` com React 19 + Vite + TypeScript + Tailwind CSS v4 + `react-router-dom` (dependências mínimas, sem biblioteca pesada de UI nem de estado);
-- Cliente HTTP tipado (`src/api/types.ts` e `src/api/client.ts`) fiel aos DTOs reais e ao `/v3/api-docs` (incluindo `FinishReason`: `CARDS_DEPLETED`, `TIE_ON_LAST_CARD`, `MAX_ROUNDS_REACHED`), usando `VITE_API_URL` (`frontend/.env.example`), `ProblemDetail` e envio obrigatório de `expectedRoundNumber = roundCount + 1`;
-- Implementadas todas as telas: Início (`HomePage` com apelido opcional, limite de rodadas `10..200` e "Continuar última partida" via `localStorage`), Mesa de jogo (`GameTable` com 5 atributos clicáveis, selo "menor vence" e botão "Ver jogada do computador"), Resultado da rodada (`RoundResultPanel` com flip 3D respeitando `prefers-reduced-motion`, destaque de Super Trunfo, "Você sabia?" ou aviso de empate com monte acumulado), Fim de partida (`GameFinished` com vencedor, motivo traduzido, estatísticas/tabela do `/history` e "Jogar de novo") e Galeria (`GalleryPage` com filtro por grupo e modal de detalhes);
-- Utilitários testados para formatação pt-BR com unidade inteligente (`0,008 kg` → `8 g`, `125000 kg` → `125 t`, `135 cm` → `1,35 m`) e parser seguro de fontes (`parseSources` + `SourceLinks` com `target="_blank" rel="noopener noreferrer"`, múltiplas fontes por `" | "` e fallback sem URL);
-- Visual ecológico (*mobile-first*, cores e ícones SVG próprios por grupo A–D) com fallback visual por grupo pronto para receber as imagens reais na Fase 6;
-- Tratamento de loading, desabilitação de botões durante requisições e sincronização automática em conflito `409` (`GET /api/games/{id}`);
-- Configurado serviço `front` no `docker-compose.yml` (`profiles: ["app", "front"]`) com `frontend/Dockerfile` em modo dev e polling no Vite para Windows/Docker, e 21 testes Vitest + Testing Library passando.
+<!-- Quando adicionar os arquivos em docs/screenshots/, basta descomentar:
+![Tela inicial](docs/screenshots/01-inicio.png)
+![Mesa de jogo](docs/screenshots/02-mesa-jogo.png)
+![Resultado da rodada](docs/screenshots/03-resultado-rodada.png)
+![Fim de partida](docs/screenshots/04-fim-partida.png)
+![Galeria de cartas](docs/screenshots/05-galeria-detalhe.png)
+![Créditos e licenças](docs/screenshots/06-creditos.png)
+-->
 
 ---
 
 ## Roadmap das fases
 
-- [x] **Fase 0 — Planejamento:** regras, estrutura de pastas, `.env.example`, `README.md`, `docs/architecture.md` e `docker-compose.yml`.
-- [x] **Fase 1 — Dados:** escolha do tema, lista das 32 cartas com fontes reais, modelo ER final, migrations Flyway (`V1`–`V3`) e validação no PostgreSQL 16.
-- [x] **Fase 2 — Back-end base:** projeto Spring Boot 3, entidades JPA, repositórios, endpoints de leitura, Swagger UI, ProblemDetail e testes com Testcontainers.
-- [x] **Fase 3 — Motor do jogo:** embaralhamento determinístico, resolução de rodada, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e testes unitários fortes.
-- [x] **Fase 4 — API de partida:** migration `V4`, endpoints de `games`/`rounds`/`history`, concorrência `@Version` (409), validação `ProblemDetail`, CORS preflight e testes Testcontainers.
-- [x] **Fase 5 — Front-end:** interface responsiva (*mobile-first*) com identidade ecológica, galeria, mesa de jogo, resultado da rodada, fim de partida e testes Vitest.
-- [ ] **Fase 6 — Polimento:** imagens reais com licença livre e crédito, build de produção com Nginx, refinamento de animações/acessibilidade, prints no README e roteiro de demonstração.
-- [ ] **Fase 7 — Extras (se houver tempo):** login, ranking, multiplayer 1x1, quiz bônus e deploy.
+- [x] **Fase 0 — Planejamento:** regras, estrutura do monorepo, `.env.example`, `docker-compose.yml` e `docs/architecture.md`.
+- [x] **Fase 1 — Dados:** baralho de 32 espécies ameaçadas com fontes oficiais (`docs/fontes.md`), ER Mermaid e migrations Flyway `V1`–`V3`.
+- [x] **Fase 2 — Back-end base:** Spring Boot 3, entidades JPA, catálogo somente leitura em 1 query `JOIN FETCH`, Swagger UI, `ProblemDetail` e Testcontainers.
+- [x] **Fase 3 — Motor do jogo:** `GameEngine` puro, embaralhamento determinístico, empate, Super Trunfo configurável, `maxRounds`, seletores de CPU e invariantes de 250 partidas.
+- [x] **Fase 4 — API de partida:** migration `V4`, endpoints de `games`/`rounds`/`history`, concorrência `@Version` (409), CORS preflight e testes Testcontainers.
+- [x] **Fase 5 — Front-end:** React 19 + Vite + TypeScript + Tailwind v4, todas as telas do jogo, galeria, `parseSources`, formatação pt-BR e Vitest.
+- [x] **Fase 6 — Polimento:** testes dos 3 motivos de fim no Postgres real, dificuldade `EASY`/`NORMAL` (`V5`), 31 fotos verificadas de licença livre do Wikimedia Commons (`V6` + `docs/imagens.md` + `/credits` + créditos na Galeria), UX/360 px/acessibilidade, Docker prod com Nginx + CORS e README final com roteiro de 3 minutos.
+- [ ] **Fase 7 — Extras (futuro):** login, ranking, multiplayer 1x1, quiz bônus e deploy em nuvem.
