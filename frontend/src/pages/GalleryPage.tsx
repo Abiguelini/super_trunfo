@@ -305,6 +305,7 @@ export function GalleryPage() {
                         </a>
                       </>
                     )}
+                    {' '}• Modificação: <strong className="text-stone-900">imagem redimensionada</strong>.
                   </p>
                 ) : (
                   <p className="mt-1.5 leading-relaxed">

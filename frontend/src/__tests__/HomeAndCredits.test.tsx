@@ -72,6 +72,7 @@ describe('GalleryPage e CreditsPage (créditos de imagem)', () => {
 
     expect(await screen.findByText('Crédito da imagem')).toBeInTheDocument();
     expect(screen.getByText('JJ Harrison')).toBeInTheDocument();
+    expect(screen.getByText(/imagem redimensionada/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /CC BY-SA 3\.0/i })).toBeInTheDocument();
     const commonsLink = screen.getByRole('link', { name: /Wikimedia Commons/i });
     expect(commonsLink).toHaveAttribute('target', '_blank');
@@ -86,6 +87,8 @@ describe('GalleryPage e CreditsPage (créditos de imagem)', () => {
     );
 
     expect(screen.getByText('Créditos e Licenças')).toBeInTheDocument();
+    expect(screen.getByText(/foram/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Redimensionada').length).toBe(31);
     expect(screen.getByText('Onça-pintada')).toBeInTheDocument();
     expect(screen.getByText('Jararacuçu-tapete')).toBeInTheDocument();
     expect(screen.getByText(/Fallback visual \(Grupo C\)/i)).toBeInTheDocument();

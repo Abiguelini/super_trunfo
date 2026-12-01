@@ -2,6 +2,8 @@
 
 Todas as imagens baixadas em `frontend/public/images/cards/` vêm exclusivamente do **Wikimedia Commons** sob licenças livres (**Domínio Público**, **CC0**, **CC BY** ou **CC BY-SA**), sem restrição não comercial (`NC`) ou sem derivação (`ND`).
 
+**Modificações:** todas as 31 fotografias baixadas foram **redimensionadas** (thumbnails otimizados para web a partir dos arquivos originais do Wikimedia Commons), sem outras alterações de conteúdo.
+
 Cada imagem foi validada verificando a presença do **nome científico exato** na página de origem do arquivo no Wikimedia Commons (título, categorias ou descrição).
 
 - **Imagens verificadas e baixadas:** 31 de 32 cartas.

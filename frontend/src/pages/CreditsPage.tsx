@@ -16,8 +16,10 @@ export function CreditsPage() {
           O <strong>Eco Super Trunfo</strong> utiliza exclusivamente dados científicos públicos
           (Portaria MMA nº 148/2022, ICMBio/SALVE, IUCN, Animal Diversity Web, AnAge e WikiAves) e{' '}
           <strong>{photosCount} fotografias com licença livre</strong> (Domínio Público, CC0, CC BY
-          ou CC BY-SA) obtidas no Wikimedia Commons. Espécies sem foto verificada de licença livre
-          utilizam o fallback visual temático do respectivo grupo.
+          ou CC BY-SA) obtidas no Wikimedia Commons. Todas as fotografias foram{' '}
+          <strong>redimensionadas</strong> a partir dos arquivos originais para otimização web, sem
+          outras alterações de conteúdo. Espécies sem foto verificada de licença livre utilizam o
+          fallback visual temático do respectivo grupo.
         </p>
       </header>
 
@@ -33,6 +35,7 @@ export function CreditsPage() {
                 <th scope="col" className="px-3 py-3 font-semibold">Espécie</th>
                 <th scope="col" className="px-3 py-3 font-semibold">Autor</th>
                 <th scope="col" className="px-3 py-3 font-semibold">Licença</th>
+                <th scope="col" className="px-3 py-3 font-semibold">Modificação</th>
                 <th scope="col" className="px-3 py-3 font-semibold">Origem</th>
               </tr>
             </thead>
@@ -76,6 +79,9 @@ export function CreditsPage() {
                       ) : (
                         <span className="text-xs text-stone-500">Sem imagem externa</span>
                       )}
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-stone-700">
+                      {credit.hasPhoto ? 'Redimensionada' : '—'}
                     </td>
                     <td className="px-3 py-2.5">
                       {credit.hasPhoto && credit.sourceUrl ? (
