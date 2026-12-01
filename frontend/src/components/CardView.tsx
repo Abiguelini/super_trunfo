@@ -1,0 +1,202 @@
+import { useEffect, useState } from 'react';
+import type { CardResponse } from '../api/types';
+import { formatAttributeValue } from '../utils/formatAttributeValue';
+import { getGroupTheme } from '../utils/groupTheme';
+import { GroupIcon } from './GroupIcon';
+import { SourceLinks } from './SourceLinks';
+
+interface CardViewProps {
+  card: CardResponse;
+  /** Quando true, os 5 atributos viram botões clicáveis para o jogador escolher sua jogada. */
+  interactive?: boolean;
+  /** Desabilita botões enquanto uma requisição está em andamento. */
+  disabled?: boolean;
+  /** ID do atributo selecionado/comparado na rodada para destaque visual. */
+  highlightedAttributeId?: number | null;
+  /** Callback ao clicar em um atributo (apenas quando interactive = true). */
+  onSelectAttribute?: (attributeId: number) => void;
+  /** Rótulo de contexto no topo (ex.: "Sua carta" ou "Carta do computador"). */
+  ownerLabel?: string;
+  /** Exibe as fontes de cada atributo (útil no detalhe da Galeria). */
+  showAttributeSources?: boolean;
+}
+
+/**
+ * Componente visual da carta do Eco Super Trunfo.
+ * Prepara o carregamento de card.imageUrl para a Fase 6 e exibe fallback visual por grupo
+ * (cor, ícone, código e nome científico) sempre que a imagem não estiver disponível.
+ */
+export function CardView({
+  card,
+  interactive = false,
+  disabled = false,
+  highlightedAttributeId = null,
+  onSelectAttribute,
+  ownerLabel,
+  showAttributeSources = false,
+}: CardViewProps) {
+  const theme = getGroupTheme(card.group);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageFailed, setImageFailed] = useState(!card.imageUrl);
+
+  useEffect(() => {
+    setImageLoaded(false);
+    setImageFailed(!card.imageUrl);
+  }, [card.imageUrl]);
+
+  const orderedAttributes = [...card.attributes].sort(
+    (a, b) => a.displayOrder - b.displayOrder,
+  );
+
+  return (
+    <article
+      className={`overflow-hidden rounded-2xl border-2 bg-white shadow-md ${
+        card.superTrump ? 'border-amber-500 ring-2 ring-amber-300/70' : theme.borderColor
+      }`}
+      aria-label={`Carta ${card.code} — ${card.name}`}
+    >
+      {/* Cabeçalho da carta */}
+      <div className={`${theme.headerBg} px-4 py-3 text-white`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-sm font-bold tracking-wide">
+              <GroupIcon group={card.group} className="h-4 w-4" />
+              {card.code}
+            </span>
+            <span className="text-xs font-medium text-white/90">
+              {card.category}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {ownerLabel && (
+              <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-semibold text-white">
+                {ownerLabel}
+              </span>
+            )}
+            {card.superTrump && (
+              <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-extrabold tracking-wide text-amber-950 uppercase">
+                Super Trunfo
+              </span>
+            )}
+          </div>
+        </div>
+
+        <h2 className="mt-2 text-lg leading-tight font-bold">{card.name}</h2>
+        <p className="text-xs italic text-white/85">{card.scientificName}</p>
+      </div>
+
+      {/* Área da ilustração com fallback visual por grupo (pronta para imagens da Fase 6) */}
+      <div className="relative h-36 w-full overflow-hidden border-b border-stone-200">
+        {!imageLoaded && (
+          <div
+            data-testid={`card-image-fallback-${card.code}`}
+            className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br px-4 text-center ${theme.fallbackBg} ${theme.fallbackText}`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/80 shadow-sm">
+              <GroupIcon group={card.group} className="h-7 w-7" />
+            </div>
+            <p className="mt-2 text-xs font-bold tracking-wider uppercase opacity-80">
+              {card.code} • {theme.label}
+            </p>
+            <p className="text-sm font-medium italic">{card.scientificName}</p>
+          </div>
+        )}
+
+        {card.imageUrl && !imageFailed && (
+          <img
+            src={card.imageUrl}
+            alt={`Ilustração de ${card.name} (${card.scientificName})`}
+            onLoad={() => setImageLoaded(true)}
+            onError={() => {
+              setImageFailed(true);
+              setImageLoaded(false);
+            }}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+              imageLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
+      </div>
+
+      {/* Lista dos 5 atributos */}
+      <div className="space-y-2 p-3 sm:p-4">
+        {interactive && (
+          <p className="text-xs font-medium text-stone-600">
+            Escolha um atributo para disputar a rodada:
+          </p>
+        )}
+
+        <ul className="space-y-1.5" aria-label={`Atributos de ${card.name}`}>
+          {orderedAttributes.map((attr) => {
+            const formattedValue = formatAttributeValue(attr.value, attr.code, attr.unit);
+            const isHighlighted = highlightedAttributeId === attr.attributeId;
+            const rowClasses = isHighlighted
+              ? 'border-emerald-700 bg-emerald-100/90 text-emerald-950 ring-2 ring-emerald-500/40'
+              : 'border-stone-200 bg-stone-50 text-stone-900';
+
+            if (interactive && onSelectAttribute) {
+              return (
+                <li key={attr.attributeId}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onSelectAttribute(attr.attributeId)}
+                    aria-label={`Escolher ${attr.name}: ${formattedValue}${
+                      !attr.higherWins ? ' (menor vence)' : ''
+                    }`}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${rowClasses} ${
+                      disabled
+                        ? 'cursor-not-allowed opacity-60'
+                        : `cursor-pointer hover:border-emerald-700 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 ${theme.accentRing}`
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold">{attr.name}</span>
+                        {!attr.higherWins && (
+                          <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-950">
+                            menor vence
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-right text-sm font-bold text-emerald-950">
+                      {formattedValue}
+                    </span>
+                  </button>
+                </li>
+              );
+            }
+
+            return (
+              <li
+                key={attr.attributeId}
+                className={`rounded-xl border px-3 py-2 ${rowClasses}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold">{attr.name}</span>
+                    {!attr.higherWins && (
+                      <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-950">
+                        menor vence
+                      </span>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-right text-sm font-bold">
+                    {formattedValue}
+                  </span>
+                </div>
+                {showAttributeSources && attr.source && (
+                  <p className="mt-1 text-xs text-stone-600">
+                    Fonte: <SourceLinks source={attr.source} />
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </article>
+  );
+}
