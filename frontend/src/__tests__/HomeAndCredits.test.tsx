@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
+import { CardView } from '../components/CardView';
 import { CreditsPage } from '../pages/CreditsPage';
 import { GalleryPage } from '../pages/GalleryPage';
 import { HomePage } from '../pages/HomePage';
-import { createMockGameState, mockCardAlbatroz } from './testFixtures';
+import { createMockGameState, mockCardAlbatroz, mockCardMico } from './testFixtures';
 
 describe('HomePage (dificuldade EASY/NORMAL)', () => {
   beforeEach(() => {
@@ -88,5 +89,36 @@ describe('GalleryPage e CreditsPage (créditos de imagem)', () => {
     expect(screen.getByText('Onça-pintada')).toBeInTheDocument();
     expect(screen.getByText('Jararacuçu-tapete')).toBeInTheDocument();
     expect(screen.getByText(/Fallback visual \(Grupo C\)/i)).toBeInTheDocument();
+  });
+});
+
+describe('CardView (enquadramento, ponto de foco e fallback da C8)', () => {
+  it('usa object-contain por padrão para mostrar a foto inteira e aplica focus em object-cover', () => {
+    const { rerender } = render(<CardView card={mockCardMico} />);
+    const imgContain = screen.getByRole('img', { name: /Mico-leão-dourado/i });
+    expect(imgContain.className).toContain('object-contain');
+
+    rerender(<CardView card={mockCardMico} imageFit="cover" />);
+    const imgCover = screen.getByRole('img', { name: /Mico-leão-dourado/i });
+    expect(imgCover.className).toContain('object-cover');
+    expect(imgCover).toHaveStyle({ objectPosition: '50% 22%' });
+  });
+
+  it('mostra "Foto livre indisponível" no fallback da carta C8', () => {
+    const c8Card = {
+      ...mockCardAlbatroz,
+      id: 24,
+      code: 'C8',
+      group: 'C',
+      name: 'Jararacuçu-tapete',
+      scientificName: 'Bothrops pirajai',
+      category: 'Répteis e Peixes',
+      imageUrl: '/images/cards/c8-jararacucu-tapete.svg',
+    };
+
+    render(<CardView card={c8Card} />);
+
+    expect(screen.getByText('Foto livre indisponível')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 });

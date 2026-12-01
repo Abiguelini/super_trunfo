@@ -15,20 +15,31 @@ type GroupFilter = (typeof GROUP_FILTERS)[number];
 
 function GalleryCardThumbnail({ card }: { card: CardResponse }) {
   const theme = getGroupTheme(card.group);
-  const [failed, setFailed] = useState(!card.imageUrl);
+  const imageCredit = getImageCredit(card.code);
+  const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
+  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+
+  const [failed, setFailed] = useState(!shouldLoadImage);
   const [loaded, setLoaded] = useState(false);
 
   return (
-    <div className="relative h-32 w-full overflow-hidden border-b border-stone-200">
+    <div
+      className={`relative aspect-[4/3] w-full overflow-hidden border-b border-stone-200 bg-gradient-to-br ${theme.fallbackBg}`}
+    >
       {!loaded && (
         <div
-          className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br px-3 text-center ${theme.fallbackBg} ${theme.fallbackText}`}
+          className={`flex h-full w-full flex-col items-center justify-center px-3 text-center ${theme.fallbackText}`}
         >
           <GroupIcon group={card.group} className="h-6 w-6 opacity-80" />
           <span className="mt-1 text-[11px] font-medium italic">{card.scientificName}</span>
+          {!hasRegisteredPhoto && (
+            <span className="mt-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold">
+              Foto livre indisponível
+            </span>
+          )}
         </div>
       )}
-      {card.imageUrl && !failed && (
+      {shouldLoadImage && !failed && (
         <img
           src={card.imageUrl}
           alt={`Miniatura de ${card.name}`}
@@ -38,7 +49,7 @@ function GalleryCardThumbnail({ card }: { card: CardResponse }) {
             setFailed(true);
             setLoaded(false);
           }}
-          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-200 motion-reduce:transition-none ${
+          className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />

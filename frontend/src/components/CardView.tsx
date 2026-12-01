@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CardResponse } from '../api/types';
+import { getImageCredit } from '../data/imageCredits';
 import { formatAttributeValue } from '../utils/formatAttributeValue';
 import { getGroupTheme } from '../utils/groupTheme';
 import { GroupIcon } from './GroupIcon';
@@ -19,12 +20,15 @@ interface CardViewProps {
   ownerLabel?: string;
   /** Exibe as fontes de cada atributo (útil no detalhe da Galeria). */
   showAttributeSources?: boolean;
+  /** Enquadramento da foto: 'contain' (padrão, mostra o animal inteiro) ou 'cover' (usa credit.focus). */
+  imageFit?: 'contain' | 'cover';
 }
 
 /**
  * Componente visual da carta do Eco Super Trunfo.
- * Prepara o carregamento de card.imageUrl para a Fase 6 e exibe fallback visual por grupo
- * (cor, ícone, código e nome científico) sempre que a imagem não estiver disponível.
+ * Usa container aspect-[4/3] com object-contain sobre o fundo do grupo para exibir
+ * o animal inteiro sem cortes (suportando object-cover com ponto de foco opcional por carta),
+ * além de fallback visual por grupo quando não há foto livre disponível.
  */
 export function CardView({
   card,
@@ -34,15 +38,20 @@ export function CardView({
   onSelectAttribute,
   ownerLabel,
   showAttributeSources = false,
+  imageFit = 'contain',
 }: CardViewProps) {
   const theme = getGroupTheme(card.group);
+  const imageCredit = getImageCredit(card.code);
+  const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
+  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageFailed, setImageFailed] = useState(!card.imageUrl);
+  const [imageFailed, setImageFailed] = useState(!shouldLoadImage);
 
   useEffect(() => {
     setImageLoaded(false);
-    setImageFailed(!card.imageUrl);
-  }, [card.imageUrl]);
+    setImageFailed(!shouldLoadImage);
+  }, [card.imageUrl, shouldLoadImage]);
 
   const orderedAttributes = [...card.attributes].sort(
     (a, b) => a.displayOrder - b.displayOrder,
@@ -86,36 +95,48 @@ export function CardView({
         <p className="text-xs italic text-white/85">{card.scientificName}</p>
       </div>
 
-      {/* Área da foto com fallback visual por grupo */}
-      <div className="relative h-44 w-full overflow-hidden border-b border-stone-200 sm:h-48">
+      {/* Área da foto (aspect 4:3) com object-contain sobre fundo do grupo ou object-cover com ponto de foco */}
+      <div
+        className={`relative aspect-[4/3] w-full overflow-hidden border-b border-stone-200 bg-gradient-to-br ${theme.fallbackBg}`}
+      >
         {!imageLoaded && (
           <div
             data-testid={`card-image-fallback-${card.code}`}
-            className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br px-4 text-center ${theme.fallbackBg} ${theme.fallbackText}`}
+            className={`flex h-full w-full flex-col items-center justify-center px-4 text-center ${theme.fallbackText}`}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/80 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/85 shadow-sm">
               <GroupIcon group={card.group} className="h-7 w-7" />
             </div>
             <p className="mt-2 text-xs font-bold tracking-wider uppercase opacity-80">
               {card.code} • {theme.label}
             </p>
             <p className="text-sm font-medium italic">{card.scientificName}</p>
+            {!hasRegisteredPhoto && (
+              <p className="mt-2 rounded-full bg-white/80 px-3 py-0.5 text-xs font-semibold">
+                Foto livre indisponível
+              </p>
+            )}
           </div>
         )}
 
-        {card.imageUrl && !imageFailed && (
+        {shouldLoadImage && !imageFailed && (
           <img
             src={card.imageUrl}
             alt={`Fotografia de ${card.name} (${card.scientificName})`}
             loading="lazy"
+            style={
+              imageFit === 'cover'
+                ? { objectPosition: imageCredit?.focus ?? '50% 50%' }
+                : undefined
+            }
             onLoad={() => setImageLoaded(true)}
             onError={() => {
               setImageFailed(true);
               setImageLoaded(false);
             }}
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-200 motion-reduce:transition-none ${
-              imageLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
+            className={`absolute inset-0 h-full w-full transition-opacity duration-200 motion-reduce:transition-none ${
+              imageFit === 'cover' ? 'object-cover' : 'object-contain p-1.5'
+            } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
           />
         )}
       </div>

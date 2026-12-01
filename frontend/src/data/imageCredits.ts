@@ -8,6 +8,8 @@ export interface CardImageCredit {
   license: string | null;
   licenseUrl: string | null;
   sourceUrl: string | null;
+  /** Ponto de foco opcional (CSS object-position, ex.: "50% 22%") usado quando renderizado com object-cover. */
+  focus?: string;
   note?: string;
 }
 
@@ -49,6 +51,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Leontopithecus_rosalia_-_Copenhagen_Zoo_-_DSC09082.JPG',
+    focus: '50% 22%',
   },
   {
     code: 'A4',
@@ -60,6 +63,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     license: 'CC BY 2.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Brachyteles_hypoxanthus.jpg',
+    focus: '50% 42%',
   },
   {
     code: 'A5',
@@ -93,6 +97,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cervo_do_pantano.jpg',
+    focus: '50% 24%',
   },
   {
     code: 'A8',
@@ -301,6 +306,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Cyanopsitta_spixii_-Vogelpark_Walsrode,_Walsrode,_Germany-1980.jpg',
+    focus: '50% 30%',
   },
   {
     code: 'D2',
@@ -312,6 +318,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     license: 'CC BY 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/3.0',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Harpia_harpyja_001_800.jpg',
+    focus: '50% 20%',
   },
   {
     code: 'D3',
@@ -324,6 +331,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Guaruba_guarouba_-Gramado_Zoo,_Brazil-8a.jpg',
+    focus: '50% 22%',
   },
   {
     code: 'D4',
@@ -335,6 +343,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     license: 'CC0',
     licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Pauxi_mitu.webp',
+    focus: '50% 35%',
   },
   {
     code: 'D5',
@@ -347,6 +356,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Amazona_vinacea_Vinaceous-breasted_Parrot;_Urupema,Santa_Catarina,_Brazil_(cropped).jpg',
+    focus: '50% 45%',
   },
   {
     code: 'D6',
@@ -358,6 +368,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0',
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Diomedea_exulans_-_SE_Tasmania.jpg',
+    focus: '50% 40%',
   },
   {
     code: 'D7',
@@ -370,6 +381,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/2.0',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Aburria_jacutinga_-Parque_das_Aves-8.jpg',
+    focus: '50% 35%',
   },
   {
     code: 'D8',
@@ -382,6 +394,7 @@ export const IMAGE_CREDITS: CardImageCredit[] = [
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0',
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:Anodorhynchus_leari_-Rio_de_Janeiro_Zoo,_Brazil-8a.jpg',
+    focus: '50% 58%',
   },
 ];
 
