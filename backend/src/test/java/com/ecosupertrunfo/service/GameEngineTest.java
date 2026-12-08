@@ -14,8 +14,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-import static com.ecosupertrunfo.service.TestDeckBuilder.LENGTH_ID;
-import static com.ecosupertrunfo.service.TestDeckBuilder.LIFESPAN_ID;
 import static com.ecosupertrunfo.service.TestDeckBuilder.OFFSPRING_ID;
 import static com.ecosupertrunfo.service.TestDeckBuilder.THREAT_ID;
 import static com.ecosupertrunfo.service.TestDeckBuilder.WEIGHT_ID;

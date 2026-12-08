@@ -69,8 +69,4 @@ public class GameCardPile {
     public CardPileType getPile() {
         return pile;
     }
-
-    public int getPosition() {
-        return position;
-    }
 }

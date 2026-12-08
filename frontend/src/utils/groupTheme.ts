@@ -3,7 +3,6 @@ import type { CpuDifficulty, FinishReason, RoundResult, TurnOwner } from '../api
 export interface GroupVisualTheme {
   code: string;
   label: string;
-  shortLabel: string;
   headerBg: string;
   badgeBg: string;
   badgeText: string;
@@ -16,7 +15,6 @@ export interface GroupVisualTheme {
 const DEFAULT_GROUP_THEME: GroupVisualTheme = {
   code: '?',
   label: 'Fauna Brasileira',
-  shortLabel: 'Fauna',
   headerBg: 'bg-emerald-800',
   badgeBg: 'bg-emerald-100',
   badgeText: 'text-emerald-900',
@@ -37,7 +35,6 @@ export const GROUP_THEMES: Record<string, GroupVisualTheme> = {
   A: {
     code: 'A',
     label: 'Mamíferos Terrestres',
-    shortLabel: 'Grupo A',
     headerBg: 'bg-emerald-900',
     badgeBg: 'bg-emerald-100',
     badgeText: 'text-emerald-950',
@@ -49,7 +46,6 @@ export const GROUP_THEMES: Record<string, GroupVisualTheme> = {
   B: {
     code: 'B',
     label: 'Fauna Aquática e Marinha',
-    shortLabel: 'Grupo B',
     headerBg: 'bg-teal-900',
     badgeBg: 'bg-teal-100',
     badgeText: 'text-teal-950',
@@ -61,7 +57,6 @@ export const GROUP_THEMES: Record<string, GroupVisualTheme> = {
   C: {
     code: 'C',
     label: 'Répteis e Peixes',
-    shortLabel: 'Grupo C',
     headerBg: 'bg-amber-900',
     badgeBg: 'bg-amber-100',
     badgeText: 'text-amber-950',
@@ -73,7 +68,6 @@ export const GROUP_THEMES: Record<string, GroupVisualTheme> = {
   D: {
     code: 'D',
     label: 'Aves',
-    shortLabel: 'Grupo D',
     headerBg: 'bg-lime-900',
     badgeBg: 'bg-lime-100',
     badgeText: 'text-lime-950',
