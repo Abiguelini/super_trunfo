@@ -211,16 +211,25 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 
 ---
 
-## Prints das telas (`docs/screenshots/`)
+## Prints das telas
 
-> **Pendente de captura manual:** os arquivos de imagem abaixo ainda não foram adicionados ao repositório. Assim que forem salvos em `docs/screenshots/`, substitua os marcadores pelos links Markdown de imagem.
+### Início
+![Tela inicial — apelido opcional, limite de rodadas, seletor Fácil/Normal e Continuar última partida](docs/screenshots/01-inicio.png)
 
-- `[PRINT PENDENTE]` `docs/screenshots/01-inicio.png` — **Início** (apelido opcional, limite de rodadas, seletor Fácil/Normal e "Continuar última partida")
-- `[PRINT PENDENTE]` `docs/screenshots/02-mesa-jogo.png` — **Mesa de jogo** (carta do jogador com foto inteira em 4:3, selo "menor vence", placar e carta oculta do CPU)
-- `[PRINT PENDENTE]` `docs/screenshots/03-resultado-rodada.png` — **Resultado da rodada** (carta do CPU revelada, valores comparados e bloco "Você sabia?" com link da fonte)
-- `[PRINT PENDENTE]` `docs/screenshots/04-fim-partida.png` — **Fim de partida** (vencedor, motivo traduzido, estatísticas e histórico de rodadas)
-- `[PRINT PENDENTE]` `docs/screenshots/05-galeria-detalhe.png` — **Galeria** (32 cartas com filtro por grupo e modal de detalhes + crédito da imagem)
-- `[PRINT PENDENTE]` `docs/screenshots/06-creditos.png` — **Créditos** (`/credits` com autoria, licenças livres, indicação de redimensionamento e links do Wikimedia Commons)
+### Mesa de jogo
+![Mesa de jogo — carta do jogador em 4:3, selo menor vence, placar e carta oculta do computador](docs/screenshots/02-mesa.png)
+
+### Resultado da rodada
+![Resultado da rodada — carta do computador revelada, valores comparados e bloco Você sabia? com fonte](docs/screenshots/03-resultado.png)
+
+### Fim de partida
+![Fim de partida — vencedor, motivo traduzido, estatísticas e histórico de rodadas](docs/screenshots/04-fim.png)
+
+### Galeria
+![Galeria — 32 cartas com filtro por grupo e modal de detalhes com crédito da imagem](docs/screenshots/05-galeria.png)
+
+### Créditos
+![Créditos — autoria, licenças livres, indicação de redimensionamento e links do Wikimedia Commons](docs/screenshots/06-creditos.png)
 
 ---
 
