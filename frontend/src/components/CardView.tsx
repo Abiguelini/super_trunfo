@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CardResponse } from '../api/types';
 import { getImageCredit } from '../data/imageCredits';
 import { formatAttributeValue } from '../utils/formatAttributeValue';
@@ -44,14 +44,34 @@ export function CardView({
   const imageCredit = getImageCredit(card.code);
   const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
   const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+  const imageKey = shouldLoadImage ? `${card.code}:${card.imageUrl}` : '';
 
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageFailed, setImageFailed] = useState(!shouldLoadImage);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [trackedImageKey, setTrackedImageKey] = useState(imageKey);
+  const [imageStatus, setImageStatus] = useState<'loading' | 'loaded' | 'error'>(
+    shouldLoadImage ? 'loading' : 'error',
+  );
 
+  // Reseta o estado de carregamento/erro somente quando a carta ou imageUrl muda de fato
+  // (evita que um useEffect pós-montagem sobrescreva onLoad de imagens já em cache).
+  if (trackedImageKey !== imageKey) {
+    setTrackedImageKey(imageKey);
+    setImageStatus(shouldLoadImage ? 'loading' : 'error');
+  }
+
+  // Se a imagem já estava no cache do navegador (complete + naturalWidth > 0), marca como carregada
   useEffect(() => {
-    setImageLoaded(false);
-    setImageFailed(!shouldLoadImage);
-  }, [card.imageUrl, shouldLoadImage]);
+    if (!shouldLoadImage) {
+      return;
+    }
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setImageStatus('loaded');
+    }
+  }, [imageKey, shouldLoadImage]);
+
+  const imageLoaded = imageStatus === 'loaded';
+  const imageFailed = imageStatus === 'error';
 
   const orderedAttributes = [...card.attributes].sort(
     (a, b) => a.displayOrder - b.displayOrder,
@@ -121,19 +141,16 @@ export function CardView({
 
         {shouldLoadImage && !imageFailed && (
           <img
+            ref={imgRef}
             src={card.imageUrl}
             alt={`Fotografia de ${card.name} (${card.scientificName})`}
-            loading="lazy"
             style={
               imageFit === 'cover'
                 ? { objectPosition: imageCredit?.focus ?? '50% 50%' }
                 : undefined
             }
-            onLoad={() => setImageLoaded(true)}
-            onError={() => {
-              setImageFailed(true);
-              setImageLoaded(false);
-            }}
+            onLoad={() => setImageStatus('loaded')}
+            onError={() => setImageStatus('error')}
             className={`absolute inset-0 h-full w-full transition-opacity duration-200 motion-reduce:transition-none ${
               imageFit === 'cover' ? 'object-cover' : 'object-contain p-1.5'
             } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}

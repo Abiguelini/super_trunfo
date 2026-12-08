@@ -1,8 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { CardView } from '../components/CardView';
 import { RoundResultPanel } from '../components/RoundResultPanel';
-import { createMockRoundResponse, mockCardSuperTrump } from './testFixtures';
+import {
+  createMockRoundResponse,
+  mockCardAlbatroz,
+  mockCardMico,
+  mockCardSuperTrump,
+} from './testFixtures';
 
 describe('RoundResultPanel', () => {
   it('exibe vitória com valores formatados, carta do CPU revelada e "Você sabia?" com link clicável', async () => {
@@ -57,5 +63,56 @@ describe('RoundResultPanel', () => {
     render(<RoundResultPanel round={superTrumpRound} onContinue={vi.fn()} />);
 
     expect(screen.getByText(/Decidido pelo Super Trunfo/i)).toBeInTheDocument();
+  });
+
+  it('regressão: exibe a <img> da playerCard no painel de resultado mesmo quando já está em cache', () => {
+    const c2Card = {
+      ...mockCardAlbatroz,
+      id: 18,
+      code: 'C2',
+      group: 'C',
+      name: 'Tartaruga-de-couro',
+      scientificName: 'Dermochelys coriacea',
+      category: 'Répteis e Peixes',
+      imageUrl: '/images/cards/c2-tartaruga-de-couro.jpg',
+    };
+    const round = createMockRoundResponse({ playerCard: c2Card });
+
+    // Simula imagem já presente no cache do navegador (complete=true e naturalWidth>0 na montagem)
+    const completeSpy = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+    const widthSpy = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(640);
+
+    try {
+      render(<RoundResultPanel round={round} onContinue={vi.fn()} />);
+
+      const playerImg = screen.getByRole('img', { name: /Tartaruga-de-couro/i });
+      expect(playerImg).toHaveAttribute('src', '/images/cards/c2-tartaruga-de-couro.jpg');
+      expect(playerImg.className).toContain('opacity-100');
+      expect(screen.queryByTestId('card-image-fallback-C2')).not.toBeInTheDocument();
+    } finally {
+      completeSpy.mockRestore();
+      widthSpy.mockRestore();
+    }
+  });
+
+  it('regressão: reseta o estado de erro da imagem quando a carta do CardView muda', () => {
+    const { rerender } = render(<CardView card={mockCardAlbatroz} />);
+
+    const firstImg = screen.getByRole('img', { name: /Albatroz-errante/i });
+    fireEvent.error(firstImg);
+
+    // Após erro, a <img> é removida e o fallback permanece visível
+    expect(screen.queryByRole('img', { name: /Albatroz-errante/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId('card-image-fallback-D6')).toBeInTheDocument();
+
+    // Ao trocar a carta na mesma instância do componente, o erro é resetado e a nova <img> aparece
+    rerender(<CardView card={mockCardMico} />);
+
+    const secondImg = screen.getByRole('img', { name: /Mico-leão-dourado/i });
+    expect(secondImg).toHaveAttribute('src', '/images/cards/a3-mico-leao-dourado.svg');
+
+    fireEvent.load(secondImg);
+    expect(secondImg.className).toContain('opacity-100');
+    expect(screen.queryByTestId('card-image-fallback-A3')).not.toBeInTheDocument();
   });
 });

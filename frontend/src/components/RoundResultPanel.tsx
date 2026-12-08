@@ -162,6 +162,7 @@ export function RoundResultPanel({ round, onContinue }: RoundResultPanelProps) {
       {/* Cartas comparadas lado a lado com flip na carta do computador */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
         <CardView
+          key={round.playerCard.code}
           card={round.playerCard}
           ownerLabel="Sua carta"
           highlightedAttributeId={attr.id}
@@ -177,6 +178,7 @@ export function RoundResultPanel({ round, onContinue }: RoundResultPanelProps) {
             </div>
             <div className="card-flip-face card-flip-front">
               <CardView
+                key={round.cpuCard.code}
                 card={round.cpuCard}
                 ownerLabel="Carta do computador"
                 highlightedAttributeId={attr.id}

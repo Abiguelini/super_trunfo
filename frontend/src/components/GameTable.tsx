@@ -69,6 +69,7 @@ export function GameTable({
         <div>
           {topCard ? (
             <CardView
+              key={topCard.code}
               card={topCard}
               ownerLabel="Sua carta"
               interactive={isPlayerTurn}

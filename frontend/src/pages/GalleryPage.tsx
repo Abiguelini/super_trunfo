@@ -18,9 +18,31 @@ function GalleryCardThumbnail({ card }: { card: CardResponse }) {
   const imageCredit = getImageCredit(card.code);
   const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
   const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+  const imageKey = shouldLoadImage ? `${card.code}:${card.imageUrl}` : '';
 
-  const [failed, setFailed] = useState(!shouldLoadImage);
-  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [trackedImageKey, setTrackedImageKey] = useState(imageKey);
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(
+    shouldLoadImage ? 'loading' : 'error',
+  );
+
+  if (trackedImageKey !== imageKey) {
+    setTrackedImageKey(imageKey);
+    setStatus(shouldLoadImage ? 'loading' : 'error');
+  }
+
+  useEffect(() => {
+    if (!shouldLoadImage) {
+      return;
+    }
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setStatus('loaded');
+    }
+  }, [imageKey, shouldLoadImage]);
+
+  const loaded = status === 'loaded';
+  const failed = status === 'error';
 
   return (
     <div
@@ -41,14 +63,12 @@ function GalleryCardThumbnail({ card }: { card: CardResponse }) {
       )}
       {shouldLoadImage && !failed && (
         <img
+          ref={imgRef}
           src={card.imageUrl}
           alt={`Miniatura de ${card.name}`}
           loading="lazy"
-          onLoad={() => setLoaded(true)}
-          onError={() => {
-            setFailed(true);
-            setLoaded(false);
-          }}
+          onLoad={() => setStatus('loaded')}
+          onError={() => setStatus('error')}
           className={`absolute inset-0 h-full w-full object-contain p-1 transition-opacity duration-200 motion-reduce:transition-none ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
