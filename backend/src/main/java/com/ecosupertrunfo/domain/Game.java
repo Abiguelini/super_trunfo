@@ -82,10 +82,6 @@ public class Game {
         // Construtor exigido pelo JPA
     }
 
-    public Game(Deck deck, Player player, String superTrumpDefeatedByGroup, int maxRounds) {
-        this(deck, player, superTrumpDefeatedByGroup, maxRounds, CpuDifficulty.NORMAL);
-    }
-
     public Game(Deck deck,
                 Player player,
                 String superTrumpDefeatedByGroup,

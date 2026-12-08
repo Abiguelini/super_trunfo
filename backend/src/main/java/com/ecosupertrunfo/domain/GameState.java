@@ -139,10 +139,6 @@ public class GameState {
         return attributeId != null && validAttributeIds.contains(attributeId);
     }
 
-    public Set<Long> getValidAttributeIds() {
-        return validAttributeIds;
-    }
-
     public String getSuperTrumpDefeatedByGroup() {
         return superTrumpDefeatedByGroup;
     }
