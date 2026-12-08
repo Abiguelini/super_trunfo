@@ -7,7 +7,7 @@ Todas as imagens baixadas em `frontend/public/images/cards/` vêm exclusivamente
 Cada imagem foi validada verificando a presença do **nome científico exato** na página de origem do arquivo no Wikimedia Commons (título, categorias ou descrição).
 
 - **Imagens verificadas e baixadas:** 31 de 32 cartas.
-- **Carta mantida com fallback visual por grupo:** `C8` (*Bothrops pirajai* — Jararacuçu-tapete), pois não há arquivo verificado sob licença livre no Wikimedia Commons na data de coleta (`0` resultados para `Bothrops pirajai`).
+- **Carta mantida com fallback visual por grupo:** `C8` (*Bothrops pirajai* — Jararacuçu-tapete), pois não há foto da espécie sob licença livre verificada no Wikimedia Commons nem no iNaturalist (`0` resultados para `Bothrops pirajai` em ambas as bases).
 
 | Código | Espécie | Nome científico | Arquivo local | Autor | Licença | Origem (Wikimedia Commons) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Cada imagem foi validada verificando a presença do **nome científico exato** n
 | **C5** | Cágado-do-paraíba | *Ranacephala hogei* | `c5-cagado-do-paraiba.jpg` | Bvtinti | CC BY 3.0 | [File:Cagado.jpg](https://commons.wikimedia.org/wiki/File:Cagado.jpg) |
 | **C6** | Jararaca-ilhoa | *Bothrops insularis* | `c6-jararaca-ilhoa.jpg` | Nayeryouakim | CC BY-SA 4.0 | [File:Bothrops insularis.jpg](https://commons.wikimedia.org/wiki/File:Bothrops_insularis.jpg) |
 | **C7** | Lagartixa-da-areia | *Liolaemus lutzae* | `c7-lagartixa-da-areia.jpg` | Miguel Relvas Ugalde | CC BY-SA 4.0 | [File:Liolaemus lutzae.jpg](https://commons.wikimedia.org/wiki/File:Liolaemus_lutzae.jpg) |
-| **C8** | Jararacuçu-tapete | *Bothrops pirajai* | *(fallback visual do Grupo C)* | — | — | Sem foto verificada sob licença livre no Wikimedia Commons (mantido fallback visual) |
+| **C8** | Jararacuçu-tapete | *Bothrops pirajai* | *(fallback visual do Grupo C)* | — | — | Sem foto da espécie sob licença livre no Wikimedia Commons e no iNaturalist (mantido fallback visual `"Foto livre indisponível"`) |
 | **D1** | Ararinha-azul | *Cyanopsitta spixii* | `d1-ararinha-azul.jpg` | Rüdiger Stehn | CC BY-SA 2.0 | [File:Cyanopsitta spixii -Vogelpark Walsrode, Walsrode, Germany-1980.jpg](https://commons.wikimedia.org/wiki/File:Cyanopsitta_spixii_-Vogelpark_Walsrode,_Walsrode,_Germany-1980.jpg) |
 | **D2** | Harpia | *Harpia harpyja* | `d2-harpia.jpg` | birdphotos.com | CC BY 3.0 | [File:Harpia harpyja 001 800.jpg](https://commons.wikimedia.org/wiki/File:Harpia_harpyja_001_800.jpg) |
 | **D3** | Ararajuba | *Guaruba guarouba* | `d3-ararajuba.jpg` | Ironman br | CC BY-SA 3.0 | [File:Guaruba guarouba -Gramado Zoo, Brazil-8a.jpg](https://commons.wikimedia.org/wiki/File:Guaruba_guarouba_-Gramado_Zoo,_Brazil-8a.jpg) |
