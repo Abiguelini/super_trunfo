@@ -79,7 +79,8 @@ Pré-requisitos: **Git** e **Docker Desktop** em execução.
 
 ```powershell
 # 1. Clonar o repositório e entrar na pasta
-git clone https://github.com/Abiguelini/super_trunfo.git && cd super_trunfo
+git clone https://github.com/Abiguelini/super_trunfo.git
+cd super_trunfo
 
 # 2. Criar o arquivo .env local a partir do modelo
 Copy-Item .env.example .env
@@ -87,8 +88,6 @@ Copy-Item .env.example .env
 # 3. Subir PostgreSQL 16 + API (:8080) + Front-end Vite (:5173)
 docker compose --profile app up -d --build
 ```
-
-*(No Windows PowerShell 5.1, caso prefira executar o comando 1 em duas linhas: `git clone https://github.com/Abiguelini/super_trunfo.git` seguido de `cd super_trunfo`.)*
 
 ### Outros perfis Docker Compose
 
@@ -108,7 +107,7 @@ URLs:
 - **Swagger UI (API):** `http://localhost:8080/swagger-ui.html`
 - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
 
-### 3. Rodar o Front-end localmente (Node 20+)
+### Rodar o Front-end localmente (Node 20+)
 
 ```powershell
 cd frontend
@@ -117,7 +116,7 @@ npm install
 npm run dev
 ```
 
-### 4. Rodar todos os testes e build
+### Rodar todos os testes e build
 
 ```powershell
 # Back-end: unitários + integração com PostgreSQL 16 real via Testcontainers
@@ -134,7 +133,7 @@ docker compose --profile front exec -T front npm test
 docker compose --profile front exec -T front npm run build
 ```
 
-### 5. Encerrar os containers
+### Encerrar os containers
 
 ```powershell
 docker compose --profile app --profile prod down
