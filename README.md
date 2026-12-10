@@ -15,7 +15,7 @@ flowchart LR
     FrontProd["Front-end Prod<br/>Build estático + Nginx<br/>(localhost:8081)"]
     API["Back-end API REST<br/>Java 21 + Spring Boot 3.4<br/>(localhost:8080)"]
     Engine["GameEngine (Java puro)<br/>+ CpuAttributeSelector<br/>(EASY / NORMAL)"]
-    DB["PostgreSQL 16<br/>+ Flyway (V1 a V6)"]
+    DB["PostgreSQL 16<br/>+ Flyway (V1 a V7)"]
 
     Browser -->|"HTTP (dev)"| FrontDev
     Browser -->|"HTTP (prod)"| FrontProd
@@ -37,7 +37,7 @@ super_trunfo/
 │   ├── fontes.md         # Tabela das 32 cartas com faixas e URLs oficiais
 │   ├── imagens.md        # Créditos, licenças livres e origens no Wikimedia Commons
 │   └── screenshots/      # Prints das telas da aplicação
-├── backend/              # API Java 21 + Spring Boot 3 + Flyway (V1–V6) + Testcontainers
+├── backend/              # API Java 21 + Spring Boot 3 + Flyway (V1–V7) + Testcontainers
 └── frontend/             # React 19 + Vite + TypeScript + Tailwind v4 + Vitest + Nginx prod
 ```
 
@@ -188,7 +188,7 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 - **Proteção contra duplo clique e concorrência:** combinação de `@Version` (optimistic locking com `saveAndFlush` antes de atualizar pilhas) e `expectedRoundNumber = roundCount + 1`, devolvendo `409 Conflict` e recarregando o estado no front-end.
 - **Precisão numérica:** `NUMERIC(16,4)` e `BigDecimal.compareTo` para representar desde `0.0080 kg` (`C7`) até `125000.0000 kg` (`B8`) sem erro de ponto flutuante.
 - **Seleção de atributos sem distorção por extremos:** no modo `NORMAL`, o `RelativeBestCpuSelector` escolhe o atributo que vence mais cartas no baralho, evitando que valores extremos (como `125.000 kg` da baleia-azul) distorçam a comparação.
-- **Imagens e licenças:** as imagens usam licenças livres do Wikimedia Commons, com atribuição na Galeria e na página `/credits`. A carta `C8` usa um espaço reservado por falta de foto livre da espécie.
+- **Imagens e licenças:** 31 cartas utilizam fotografias com licenças livres do Wikimedia Commons (redimensionadas), com atribuição na Galeria e na página `/credits`. A carta `C8` (*Bothrops pirajai*) utiliza uma ilustração gerada por IA (Gemini / Google, uso educacional, ilustrativa da espécie, não é uma fotografia) por ausência de foto livre da espécie.
 
 ---
 
@@ -196,7 +196,7 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 
 - **Sem autenticação/login:** jogadores são criados de forma anônima (apelido opcional, padrão `"Anônimo"`).
 - **IDs sequenciais:** partidas usam `BIGSERIAL` (`1, 2, 3...`), portanto qualquer pessoa com o `id` acessa aquela partida. Autenticação e controle de acesso ficam para evoluções futuras.
-- **Carta `C8` sem fotografia:** *Bothrops pirajai* não possui imagem sob licença livre verificada no Wikimedia Commons nem no iNaturalist e utiliza o espaço reservado do Grupo C.
+- **Carta `C8` com ilustração gerada por IA:** *Bothrops pirajai* não possui fotografia sob licença livre verificada no Wikimedia Commons nem no iNaturalist; por isso, utiliza uma ilustração própria gerada por IA (Gemini / Google, ilustrativa da espécie, não é uma fotografia), enquanto as outras 31 cartas utilizam fotografias do Wikimedia Commons.
 
 ---
 
@@ -234,3 +234,5 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/games/$($game.gam
 
 - **`v1.0.0`** — Versão inicial completa (baralho de 32 espécies com migrations `V1`–`V6`, API Spring Boot 3, motor de jogo, front-end React/Tailwind, modo Fácil/Normal, imagens livres com créditos e Docker dev/Nginx).
 - **`v1.0.1`** — Correção de carregamento de imagens em cache na transição entre a mesa de jogo e o painel de resultado, com testes de regressão.
+- **`v1.0.2`** — Limpeza mínima de código e arquivos não usados (`refactor/cleanup`), mantendo o comportamento inalterado.
+- **`v1.0.3`** — Adição da ilustração gerada por IA (Gemini / Google, 800×600 px) para a carta `C8` (*Bothrops pirajai*) via migration `V7`, com atribuição explícita na Galeria, em `/credits` e na documentação.

@@ -42,9 +42,10 @@ export function CardView({
 }: CardViewProps) {
   const theme = getGroupTheme(card.group);
   const imageCredit = getImageCredit(card.code);
-  const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
-  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+  const hasRegisteredImage = imageCredit ? imageCredit.hasImage : Boolean(card.imageUrl);
+  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredImage;
   const imageKey = shouldLoadImage ? `${card.code}:${card.imageUrl}` : '';
+  const imageAltPrefix = imageCredit?.mediaType === 'illustration' ? 'Ilustração' : 'Fotografia';
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [trackedImageKey, setTrackedImageKey] = useState(imageKey);
@@ -131,7 +132,7 @@ export function CardView({
               {card.code} • {theme.label}
             </p>
             <p className="text-sm font-medium italic">{card.scientificName}</p>
-            {!hasRegisteredPhoto && (
+            {!hasRegisteredImage && (
               <p className="mt-2 rounded-full bg-white/80 px-3 py-0.5 text-xs font-semibold">
                 Foto livre indisponível
               </p>
@@ -143,7 +144,7 @@ export function CardView({
           <img
             ref={imgRef}
             src={card.imageUrl}
-            alt={`Fotografia de ${card.name} (${card.scientificName})`}
+            alt={`${imageAltPrefix} de ${card.name} (${card.scientificName})`}
             style={
               imageFit === 'cover'
                 ? { objectPosition: imageCredit?.focus ?? '50% 50%' }

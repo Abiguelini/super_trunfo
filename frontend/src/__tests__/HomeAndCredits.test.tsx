@@ -79,7 +79,42 @@ describe('GalleryPage e CreditsPage (créditos de imagem)', () => {
     expect(commonsLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('exibe todas as 32 entradas na página de Créditos incluindo fallback da C8', () => {
+  it('exibe crédito de ilustração gerada por IA no detalhe da carta C8 na Galeria', async () => {
+    const user = userEvent.setup();
+    const c8Card = {
+      ...mockCardAlbatroz,
+      id: 24,
+      code: 'C8',
+      group: 'C',
+      name: 'Jararacuçu-tapete',
+      scientificName: 'Bothrops pirajai',
+      category: 'Répteis e Peixes',
+      imageUrl: '/images/cards/c8-jararacucu-tapete.jpeg',
+    };
+    vi.spyOn(apiClient, 'listDeckCards').mockResolvedValueOnce([c8Card]);
+
+    render(
+      <MemoryRouter>
+        <GalleryPage />
+      </MemoryRouter>,
+    );
+
+    const cardButton = await screen.findByRole('button', { name: /Jararacuçu-tapete/i });
+    await user.click(cardButton);
+
+    expect(await screen.findByText('Crédito da imagem')).toBeInTheDocument();
+    expect(screen.getByText('Ilustração')).toBeInTheDocument();
+    expect(screen.getByText('Álvaro (com Gemini)')).toBeInTheDocument();
+    expect(screen.getByText('Uso educacional no projeto Eco Super Trunfo')).toBeInTheDocument();
+    expect(
+      screen.getByText(/ilustração gerada por IA, ilustrativa da espécie, não é uma fotografia/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/outras 31 cartas utilizam fotografias com licença livre do Wikimedia Commons/i),
+    ).toBeInTheDocument();
+  });
+
+  it('exibe todas as 32 entradas na página de Créditos distinguindo 31 fotos e a ilustração da C8', () => {
     render(
       <MemoryRouter>
         <CreditsPage />
@@ -87,15 +122,19 @@ describe('GalleryPage e CreditsPage (créditos de imagem)', () => {
     );
 
     expect(screen.getByText('Créditos e Licenças')).toBeInTheDocument();
-    expect(screen.getByText(/foram/i)).toBeInTheDocument();
-    expect(screen.getAllByText('Redimensionada').length).toBe(31);
+    expect(screen.getAllByText('Foto (redimensionada)').length).toBe(31);
+    expect(screen.getAllByText('Ilustração').length).toBe(1);
     expect(screen.getByText('Onça-pintada')).toBeInTheDocument();
     expect(screen.getByText('Jararacuçu-tapete')).toBeInTheDocument();
-    expect(screen.getByText(/Fallback visual \(Grupo C\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Álvaro (com Gemini)')).toBeInTheDocument();
+    expect(screen.getByText('Uso educacional no projeto Eco Super Trunfo')).toBeInTheDocument();
+    expect(
+      screen.getByText(/ilustração gerada por IA, ilustrativa da espécie, não é uma fotografia/i),
+    ).toBeInTheDocument();
   });
 });
 
-describe('CardView (enquadramento, ponto de foco e fallback da C8)', () => {
+describe('CardView (enquadramento, ponto de foco, ilustração C8 e fallback)', () => {
   it('usa object-contain por padrão para mostrar a foto inteira e aplica focus em object-cover', () => {
     const { rerender } = render(<CardView card={mockCardMico} />);
     const imgContain = screen.getByRole('img', { name: /Mico-leão-dourado/i });
@@ -107,7 +146,7 @@ describe('CardView (enquadramento, ponto de foco e fallback da C8)', () => {
     expect(imgCover).toHaveStyle({ objectPosition: '50% 22%' });
   });
 
-  it('mostra "Foto livre indisponível" no fallback da carta C8', () => {
+  it('renderiza a ilustração da carta C8 com alt indicando Ilustração', () => {
     const c8Card = {
       ...mockCardAlbatroz,
       id: 24,
@@ -116,10 +155,27 @@ describe('CardView (enquadramento, ponto de foco e fallback da C8)', () => {
       name: 'Jararacuçu-tapete',
       scientificName: 'Bothrops pirajai',
       category: 'Répteis e Peixes',
-      imageUrl: '/images/cards/c8-jararacucu-tapete.svg',
+      imageUrl: '/images/cards/c8-jararacucu-tapete.jpeg',
     };
 
     render(<CardView card={c8Card} />);
+
+    const img = screen.getByRole('img', { name: /Ilustração de Jararacuçu-tapete/i });
+    expect(img).toHaveAttribute('src', '/images/cards/c8-jararacucu-tapete.jpeg');
+  });
+
+  it('mostra "Foto livre indisponível" no fallback quando uma carta não possui imagem', () => {
+    const cardWithoutImage = {
+      ...mockCardAlbatroz,
+      id: 99,
+      code: 'Z9',
+      group: 'C',
+      name: 'Espécie sem imagem',
+      scientificName: 'Species exemplum',
+      imageUrl: '',
+    };
+
+    render(<CardView card={cardWithoutImage} />);
 
     expect(screen.getByText('Foto livre indisponível')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

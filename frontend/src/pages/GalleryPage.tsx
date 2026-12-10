@@ -16,8 +16,8 @@ type GroupFilter = (typeof GROUP_FILTERS)[number];
 function GalleryCardThumbnail({ card }: { card: CardResponse }) {
   const theme = getGroupTheme(card.group);
   const imageCredit = getImageCredit(card.code);
-  const hasRegisteredPhoto = imageCredit ? imageCredit.hasPhoto : Boolean(card.imageUrl);
-  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredPhoto;
+  const hasRegisteredImage = imageCredit ? imageCredit.hasImage : Boolean(card.imageUrl);
+  const shouldLoadImage = Boolean(card.imageUrl) && hasRegisteredImage;
   const imageKey = shouldLoadImage ? `${card.code}:${card.imageUrl}` : '';
 
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -54,7 +54,7 @@ function GalleryCardThumbnail({ card }: { card: CardResponse }) {
         >
           <GroupIcon group={card.group} className="h-6 w-6 opacity-80" />
           <span className="mt-1 text-[11px] font-medium italic">{card.scientificName}</span>
-          {!hasRegisteredPhoto && (
+          {!hasRegisteredImage && (
             <span className="mt-1.5 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold">
               Foto livre indisponível
             </span>
@@ -288,15 +288,34 @@ export function GalleryPage() {
 
             <CardView card={selectedCard} showAttributeSources />
 
-            {/* Crédito da imagem (autor, licença e origem) */}
+            {/* Crédito da imagem (autor, licença e origem ou nota de ilustração) */}
             {selectedImageCredit && (
               <div className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 text-xs text-stone-700">
                 <p className="font-extrabold tracking-wider text-stone-600 uppercase">
                   Crédito da imagem
                 </p>
-                {selectedImageCredit.hasPhoto ? (
+                {selectedImageCredit.hasImage &&
+                selectedImageCredit.mediaType === 'illustration' ? (
+                  <div className="mt-1.5 space-y-1 leading-relaxed">
+                    <p>
+                      Tipo: <strong className="text-stone-900">Ilustração</strong> • Autor:{' '}
+                      <strong className="text-stone-900">{selectedImageCredit.author}</strong> •
+                      Licença/uso:{' '}
+                      <strong className="text-stone-900">{selectedImageCredit.license}</strong>
+                    </p>
+                    <p>
+                      {selectedImageCredit.note ??
+                        'Ilustração gerada por IA, ilustrativa da espécie, não é uma fotografia.'}
+                    </p>
+                    <p className="text-stone-600">
+                      As outras 31 cartas utilizam fotografias com licença livre do Wikimedia
+                      Commons.
+                    </p>
+                  </div>
+                ) : selectedImageCredit.hasImage ? (
                   <p className="mt-1.5 leading-relaxed">
-                    Autor: <strong className="text-stone-900">{selectedImageCredit.author}</strong>{' '}
+                    Tipo: <strong className="text-stone-900">Fotografia</strong> • Autor:{' '}
+                    <strong className="text-stone-900">{selectedImageCredit.author}</strong>{' '}
                     • Licença:{' '}
                     {selectedImageCredit.licenseUrl ? (
                       <a
